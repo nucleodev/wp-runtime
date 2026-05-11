@@ -1,0 +1,82 @@
+// https://usage.jdx.dev/spec/reference/
+// https://usage.jdx.dev/spec/reference/cmd/
+name "WordPress Env"
+bin "nw-dev"
+about "Commands for starting a development environment for WordPress plugins and themes"
+version "1.0.0"
+author "NúcleoGov"
+
+flag "-v --version" help="Show the application version"
+
+/*
+ * Image build commands
+ */
+cmd "image:build" help="Build a website development image for specific PHP and Node versions" {
+    flag "--php <php>" help="PHP version to use in the image"
+    flag "--node <node>" help="Node version to use in the image"
+    flag "--include-sqlsrv" help="Install the `sqlsrv` and `pdo_sqlsrv` PHP drivers" default="no"
+    flag "--tag-name <tag_name>" help="Set an alternative image tag"
+    flag "--load" hide=#true
+    arg "[build-args]" var=#true help="Arguments for \"docker buildx bake\""
+}
+
+cmd "image:clear" help="Remove all legacy runtime images" {
+    flag "-f --force" help="Apply \"-f\" to the Docker removal command" default="no"
+}
+
+cmd "image:list" help="List all legacy runtime images" {
+    alias "image:ls"
+}
+
+/*
+ * Docker Compose execution
+ */
+cmd "docker:compose" help="Run docker compose in the project context" {
+    alias "docker-compose"
+    alias "compose"
+    arg "[compose-args]" var=#true help="Arguments for \"docker compose\""
+}
+
+cmd "docker:dip" help="Run dip in the project context" {
+    alias "dip"
+    arg "[dip-args]" var=#true help="Arguments for \"dip\""
+}
+
+/*
+ * Container execution commands
+ */
+cmd "dev:start" help="Start development services" {
+    alias "start"
+    alias "dev"
+    flag "--php <php>" help="PHP version to use in the image"
+    flag "--node <node>" help="Node version to use in the image"
+    flag "--include-sqlsrv" help="Install the `sqlsrv` and `pdo_sqlsrv` PHP drivers" default="no"
+}
+
+//config {
+//    // system
+//    file "/etc/nw-dev.toml"
+//    file "/etc/nw-dev.json"
+//
+//    // global
+//    file "~/.config/nw-dev.toml"
+//    file "~/.config/nw-dev.json"
+//
+//    // local
+//    file ".config/nw-dev.toml" findup=#true
+//    file ".config/nw-dev.json" findup=#true
+//    file ".nw-dev.dist.toml" findup=#true
+//    file ".nw-dev.dist.json" findup=#true
+//    file ".nw-dev.toml" findup=#true
+//    file ".nw-dev.json" findup=#true
+//    file ".nw-devrc" findup=#true format="ini"
+//
+//    // e.g.: .nw-dev.dev.toml, .nw-dev.prod.toml
+//    file ".nw-dev.$NW_DEV.toml" findup=#true
+//
+////    default "user" "admin"
+////    default "work_dir" "/tmp"
+////    default "yes" false
+//
+////    alias "user" "username"
+//}

@@ -1,0 +1,43 @@
+###
+## Access restrictions
+###
+# Desativa o log de acesso ao favicon e robots.txt
+location = /favicon.ico {
+    log_not_found off;
+    access_log off;
+}
+
+location = /robots.txt {
+    allow all;
+    log_not_found off;
+    access_log off;
+    try_files $uri /index.php?$args;
+}
+
+# Deny all access to hidden files such as .htaccess, .htpasswd, and .DS_Store (Mac).
+location ~ /\. {
+    deny all;
+}
+
+# Deny access to PHP files in the uploads directory
+location ~* /(?:uploads|wp-uploads|files)/.*\.php$ {
+    deny all;
+}
+
+# Block access to close the WordPress DDoS attack vector
+location ~ /xmlrpc\.php(/|$) {
+    deny    all;
+    return  403;
+}
+
+# Deny access to common files or files left in public during development
+location ~ (\.ini|\.sql|\.log|logs\.txt|composer\.json|composer\.lock|manifest\.json|blazar-manifest\.json|custom-manifest\.json|blazar-manifest\.override\.json)$ {
+    deny    all;
+    return  403;
+}
+
+# Deny access to ACF and post configuration files
+#location ~ /wp-content/themes/.*/(acf-json|posts-json)(/|$) {
+#    deny    all;
+#    return  403;
+#}

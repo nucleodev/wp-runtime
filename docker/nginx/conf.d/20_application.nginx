@@ -1,0 +1,15 @@
+###
+## Global application configuration
+###
+
+# Limit the number of requests an IP address can make
+# If an IP repeatedly triggers this rule, fail2ban blocks it
+# Documentation: https://www.nginx.com/blog/rate-limiting-nginx
+
+# Limite geral
+limit_req_zone $binary_remote_addr zone=limit_req_default:20m rate=30r/s;
+# Request limit for static files
+limit_req_zone $binary_remote_addr zone=limit_req_static:10m rate=100r/s;
+# Request limit for wp-admin
+limit_req_zone $binary_remote_addr zone=limit_req_wpadmin:20m rate=50r/s;
+

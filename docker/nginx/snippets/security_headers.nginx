@@ -1,0 +1,15 @@
+###
+## HTTP Security Headers
+##
+## Set application security headers
+###
+
+# When serving user-provided content, include X-Content-Type-Options: nosniff with the
+# "Content-Type:" to disable content type sniffing in some browsers.
+add_header X-Content-Type-Options nosniff always;
+
+# Ativa o filtro Cross-site scripting (XSS) nos navegadores mais recentes
+add_header X-XSS-Protection "1; mode=block" always;
+
+# Force HTTPS even for links that do not specify it (HTTP Strict Transport Security)
+add_header Strict-Transport-Security "max-age=31536000; includeSubdomains; preload" always;

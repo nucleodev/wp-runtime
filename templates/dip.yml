@@ -1,0 +1,62 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/bibendi/dip/refs/heads/master/schema.json
+
+version: "8.2"
+
+environment:
+  WORK_DIR_REL_PATH: ${DIP_WORK_DIR_REL_PATH}
+
+compose:
+  files:
+    - docker-compose.yml
+    - docker-compose.override.yml
+
+interaction:
+  wordpress:
+    description: Executa um comando no contêiner do wordpress
+    service: wordpress
+    entrypoint: exec
+    default_args: bash
+    compose:
+      run_options: [rm, no-deps]
+
+  php:
+    description: Executa um comando com o php do wordpress
+    service: wordpress
+    command: php
+    compose:
+      run_options: [rm, no-deps]
+
+  composer:
+    description: Executa um comando com o composer do wordpress
+    service: wordpress
+    command: composer
+    compose:
+      run_options: [rm, no-deps]
+
+  wp:
+    description: Executa um comando com o wp-cli do wordpress
+    service: wordpress
+    command: wp
+    compose:
+      run_options: [rm, no-deps]
+
+  nw:
+    description: Executa um comando com o example-cli do wordpress
+    service: wordpress
+    command: composer -q nw
+    compose:
+      run_options: [rm, no-deps]
+
+  node:
+    description: Executa um comando com o node do wordpress
+    service: wordpress
+    command: node
+    compose:
+      run_options: [rm, no-deps]
+
+  yarn:
+    description: Executa um comando com o yarn do wordpress
+    service: wordpress
+    command: yarn
+    compose:
+      run_options: [rm, no-deps]

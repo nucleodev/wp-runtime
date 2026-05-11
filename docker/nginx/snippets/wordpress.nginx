@@ -1,0 +1,104 @@
+###
+## Default WordPress rules
+###
+
+# Compression
+include /etc/nginx/snippets/gzip.nginx;
+# WordPress file access restrictions
+include /etc/nginx/snippets/restrictions.nginx;
+
+###
+## Multisite configuration
+###
+location ~ ^(/[^/]+/)?files/(.+) {
+    try_files /wp-content/blogs.dir/$blogid/files/$2 /wp-includes/ms-files.php?file=$2;
+    access_log off;
+    log_not_found off;
+    expires max;
+}
+
+location ^~ /blogs.dir {
+    internal;
+    alias /var/www/html/wp-content/blogs.dir;
+    access_log off;
+    log_not_found off;
+    expires max;
+}
+
+# Rules for multisite in subdirectories
+if (!-e $request_filename) {
+    # Redirect to wp-admin when entering "painel" in the URL
+    #rewrite ^(\/\w*|)(\/painel$) $scheme://$host$1/wp-admin/ permanent;
+    rewrite ^/painel.*$ $scheme://$host/wp-admin/ permanent;
+    # Force multisite image loading in Webp Express
+    rewrite ^(/[^/]+)?(/wp-content/webp-express/webp-images/.*\.webp)$ $2 last;
+    # Prevent other rules from interfering with phpMyAdmin loading
+    rewrite ^/phpmyadmin $uri last;
+
+    # Rules for multisite in subdirectories
+    # Add the trailing slash to wp-admin and prevent file-reading issues
+    rewrite /wp-admin$ $scheme://$host$uri/ permanent;
+    rewrite ^(/[^/]+)?(/wp-.*) $2 last;
+    rewrite ^(/[^/]+)?(/.*\.php) $2 last;
+}
+
+###
+## Static files
+###
+# Media
+location ~* ^.+\.(css|js|jpeg|jpg|png|gif|bmp|ico|svg|svgz|eot|otf|ttf|woff|woff2|webp|zip|tgz|tar|gz|rar|bz2|doc|xls|ppt|pdf|mp4|ogg|ogv|webm)$ {
+    limit_req zone=limit_req_static burst=500 nodelay;
+    limit_req_status 429;
+
+    expires       max;
+    access_log    off;
+    log_not_found off;
+    add_header    Cache-Control "public";
+    include       /etc/nginx/snippets/security_headers.nginx;
+
+    try_files $uri /index.php?$args;
+}
+
+location / {
+    include   /etc/nginx/snippets/security_headers.nginx;
+    try_files $uri $uri/ /index.php?$args;
+}
+
+###
+## PHP-FPM
+###
+# Apply login page rate limits to prevent attacks
+location ~ /wp-login\.php(/|$) {
+    limit_req zone=limit_req_default burst=10 delay=5;
+    limit_req_status 429;
+
+    keepalive_timeout       3s;
+    fastcgi_send_timeout    3s;
+    fastcgi_read_timeout    3s;
+    fastcgi_connect_timeout 3s;
+    send_timeout            3s;
+
+    include /etc/nginx/snippets/security_headers.nginx;
+    include /etc/nginx/snippets/phpfpm.nginx;
+    fastcgi_pass wordpress:9000;
+}
+
+# Settings for wp-admin PHP files
+location ~ /wp-admin/.*\.php(/|$) {
+    limit_req zone=limit_req_wpadmin burst=80 delay=50;
+    limit_req_status 429;
+
+    include /etc/nginx/snippets/security_headers.nginx;
+    include /etc/nginx/snippets/phpfpm.nginx;
+    fastcgi_pass wordpress:9000;
+}
+
+# General PHP settings
+location ~ [^/]\.php(/|$) {
+    limit_req zone=limit_req_default burst=30 delay=15;
+    limit_req_status 429;
+
+    include /etc/nginx/snippets/security_headers.nginx;
+    include /etc/nginx/snippets/phpfpm.nginx;
+    fastcgi_pass wordpress:9000;
+}

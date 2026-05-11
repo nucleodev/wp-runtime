@@ -1,0 +1,88 @@
+services:
+
+  wordpress:
+    image: "${_NW_DEV_IMAGE_NAME:?}:${NW_DEV_IMAGE__TAG:?}"
+    container_name: "${_NW_DEV_PROJECT_NAME:?}-wordpress"
+    restart: "no"
+    user: "${USER_ID:?}:${GROUP_ID:?}"
+    working_dir: "/var/www/html/${WORK_DIR_REL_PATH:-}"
+    depends_on:
+      - mariadb
+    environment:
+      # Project information
+      PROJECT_ROOT: "/var/www/html"
+      PROJECT_NAME: "${_NW_DEV_PROJECT_NAME:?}"
+      # Web server information
+      WEBSERVER_NAME: "nginx"
+      SERVER_PORT: "${NW_DEV_WEBSERVER__PORT:-80}"
+      SERVER_PORT_SSL: "${NW_DEV_WEBSERVER__PORT_SSL:-443}"
+      # WordPress configuration
+      WP_ENVIRONMENT_TYPE: "development"
+      WORDPRESS_DEBUG: 1
+      WORDPRESS_DB_HOST: "mariadb"
+      WORDPRESS_DB_USER: "${NW_DEV_WORDPRESS__USER:-user}"
+      WORDPRESS_DB_PASSWORD: "${NW_DEV_WORDPRESS__PASSWORD:-pass}"
+      WORDPRESS_DB_NAME: "${NW_DEV_WORDPRESS__DATABASE:-wordpress}"
+      WORDPRESS_DB_CHARSET: "${NW_DEV_WORDPRESS__CHARSET:-utf8mb4}"
+      WORDPRESS_TABLE_PREFIX: "${NW_DEV_WORDPRESS__TABLE_PREFIX:-wp_}"
+      # Package manager configuration
+      NODE_AUTH_TOKEN: "${GITHUB_TOKEN:-}"
+      COMPOSER_AUTH: "{\"github-oauth\":{\"github.com\":\"${GITHUB_TOKEN:-}\"}}"
+    volumes:
+      - "$_NW_DEV_DIR/docker/php/fpm/${NW_DEV_IMAGE__PHP_FPM_TEMPLATE:-normal}.conf:/usr/local/etc/php-fpm.d/www.conf"
+      - "$_NW_DEV_DIR/docker/php/custom.ini:/usr/local/etc/php/conf.d/custom.ini"
+    entrypoint: [ "/bin/bash", "/usr/local/bin/legacy-runtime-entrypoint.sh" ]
+    command: [ "php-fpm" ]
+    networks:
+      - default
+
+  nginx:
+    image: nginx:latest
+    container_name: "${_NW_DEV_PROJECT_NAME:?}-nginx"
+    restart: "no"
+    depends_on:
+      - wordpress
+    environment:
+      NGINX_ENTRYPOINT_QUIET_LOGS: 1
+      NGINX_ENVSUBST_OUTPUT_DIR: "/etc/nginx/sites-enabled"
+      SERVER_HOST: "${NW_DEV_WEBSERVER__HOSTNAME:-localhost}"
+      SERVER_PORT: "${NW_DEV_WEBSERVER__PORT:-80}"
+      SERVER_PORT_SSL: "${NW_DEV_WEBSERVER__PORT_SSL:-443}"
+    volumes:
+      - "$_NW_DEV_DIR/docker/nginx/nginx.conf:/etc/nginx/nginx.conf"
+      - "$_NW_DEV_DIR/docker/nginx/fastcgi_params:/etc/nginx/fastcgi_params"
+      - "$_NW_DEV_DIR/docker/nginx/conf.d:/etc/nginx/conf.d"
+      - "$_NW_DEV_DIR/docker/nginx/sites-available:/etc/nginx/sites-available"
+      - "$_NW_DEV_DIR/docker/nginx/sites-enabled:/etc/nginx/sites-enabled"
+      - "$_NW_DEV_DIR/docker/nginx/snippets:/etc/nginx/snippets"
+      - "$_NW_DEV_DIR/docker/nginx/ssl:/etc/nginx/ssl"
+      - "$_NW_DEV_DIR/docker/nginx/templates/default.conf.template:/etc/nginx/templates/default.conf.template"
+    ports:
+      - "${NW_DEV_WEBSERVER__PORT:-80}:${NW_DEV_WEBSERVER__PORT:-80}"
+      - "${NW_DEV_WEBSERVER__PORT_SSL:-443}:${NW_DEV_WEBSERVER__PORT_SSL:-443}"
+    command: [ "nginx-debug", "-g", "daemon off;" ]
+    networks:
+      - default
+
+  mariadb:
+    image: mariadb:${NW_DEV_MARIADB_VERSION:-10.7}
+    container_name: "${_NW_DEV_PROJECT_NAME:?}-mariadb"
+    restart: "no"
+    environment:
+      MARIADB_ROOT_PASSWORD: "${NW_DEV_MARIADB__ROOT_PASSWORD:-root}"
+      MARIADB_ROOT_HOST: "%"
+      MARIADB_INITDB_SKIP_TZINFO: 1
+      MARIADB_USER: "${NW_DEV_WORDPRESS__USER:-user}"
+      MARIADB_PASSWORD: "${NW_DEV_WORDPRESS__PASSWORD:-pass}"
+      MARIADB_DATABASE: "${NW_DEV_WORDPRESS__DATABASE:-wordpress}"
+#    volumes:
+#      - ./data/mariadb/data:/var/lib/mysql
+    ports:
+      - "${NW_DEV_MARIADB_PORT:-3306}:3306"
+    command: [ "mysqld", "--innodb-flush-method=fsync" ]
+    networks:
+      - default
+
+networks:
+  default:
+    driver: bridge

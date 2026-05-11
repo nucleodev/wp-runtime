@@ -1,0 +1,155 @@
+#!/usr/bin/env bash
+#USAGE include file="../nw-dev.usage.kdl"
+
+set -euo pipefail
+
+export _NW_DEV_VERSION="0.1.0"
+
+export USAGE_LOG="${USAGE_LOG:-error}"
+
+# Directory containing this script
+_NW_DEV_BIN="$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")"
+_NW_DEV_DIR="$(cd "$_NW_DEV_BIN/.." && pwd)"
+export _NW_DEV_DIR
+
+export _NW_DEV_USAGE_SPEC_PATH="$_NW_DEV_DIR/nw-dev.usage.kdl"
+export _NW_DEV_DEFAULT_CONFIG_FILE="$_NW_DEV_DIR/configs/defaults.yml"
+
+export _NW_DEV_IMAGE_NAME="example-org/wordpress-image"
+
+source "$_NW_DEV_DIR/lib/helpers.sh"
+source "$_NW_DEV_DIR/lib/docker.sh"
+source "$_NW_DEV_DIR/lib/commands.sh"
+source "$_NW_DEV_DIR/lib/project.sh"
+
+##
+# Check whether required dependencies are installed.
+##
+check_dependency "usage" "mise use -g usage@latest" "exit"
+check_dependency "jq" "mise use -g jq@latest" "exit"
+check_dependency "yq" "mise use -g yq@latest" "exit"
+if ! yq --version 2>&1 | grep -qi 'mikefarah/yq'; then
+    echo "Dependência yq inválida detectada." >&2
+    echo "Esperado: mikefarah/yq" >&2
+    echo "Repositório oficial: https://github.com/mikefarah/yq/" >&2
+    echo "Instale com: mise use yq@latest" >&2
+    exit 127
+fi
+
+if version_compare "$(run_docker_compose version --short | sed 's/^v//')" "<" "2.30.2"; then
+    echo "Versão do Docker Compose incompatível detectada." >&2
+    echo "Versão mínima requerida: 2.30.2" >&2
+    echo "Instale a versão mais recente do Docker Compose seguindo as instruções oficiais: https://docs.docker.com/compose/install/" >&2
+    exit 127
+fi
+
+##
+# Rerun this script through usage to load the spec and make the environment variables
+# from usage available to commands.
+##
+run_nw_dev() {
+    local nw_dev_pwd
+    nw_dev_pwd="$(pwd)"
+    export _NW_DEV_PWD="$nw_dev_pwd"
+
+    (
+        cd "$_NW_DEV_DIR" || exit 1
+        exec usage exec bash "$_NW_DEV_DIR/bin/nw-dev" "$@"
+    )
+}
+
+##
+# Identify the root of a WordPress project.
+##
+get_wp_project_root() {
+    local project_root="$1"
+    local required="${2:-}"
+
+    while [[ "$project_root" != "/" ]]; do
+        if [[ -f "$project_root/nw-dev.yml" || -f "$project_root/nw-dev.yaml" ]]; then
+            echo "$project_root"
+            return 0
+        fi
+
+        project_root="$(dirname "$project_root")"
+    done
+
+    if is_true "$required"; then
+        echo "Não foi possível encontrar um arquivo de configuração neste diretório ou em qualquer diretório pai. Você está no diretório correto?" >&2
+        echo "Nomes de arquivos suportados: nw-dev.yml, nw-dev.yaml" >&2
+        return 1
+    fi
+}
+
+# Check whether usage is loaded; otherwise rerun this script through usage.
+if [[ "${_NW_DEV_USAGE_BOOTSTRAPPED:-}" != "1" ]]; then
+    export _NW_DEV_USAGE_BOOTSTRAPPED="1"
+    run_nw_dev "$@"
+    exit $?
+fi
+
+########################################################################################################################
+## From this point, usage is loaded and its environment variables are available. ###############
+########################################################################################################################
+
+# Return to the directory from which nw-dev was originally invoked
+cd "${_NW_DEV_PWD:-$PWD}" || exit 1
+unset _NW_DEV_PWD || true
+
+if [[ $# -eq 0 ]]; then
+    run_nw_dev --help
+    exit $?
+fi
+
+if [[ "${usage_version:-}" == "true" ]]; then
+    echo "$_NW_DEV_VERSION"
+    exit 0
+fi
+
+# Resolve the command to run, accounting for aliases and nested commands.
+input_command="${1:-}"
+if ! command="$(resolve_command "$input_command")"; then
+    echo "Comando desconhecido: $input_command" >&2
+    exit 2
+fi
+
+# Convert the command name to the corresponding script path. For example, "project:build" becomes "project/build.sh".
+command_script="$_NW_DEV_DIR/commands/${command//:/\/}.sh"
+if [[ ! -f "$command_script" ]]; then
+    echo "Comando desconhecido: $command" >&2
+    exit 2
+fi
+
+# Current project information
+_NW_DEV_PROJECT_ROOT="$(get_wp_project_root "$PWD")"
+export _NW_DEV_PROJECT_ROOT
+
+_NW_DEV_PROJECT_NAME="${_NW_DEV_PROJECT_NAME:-$(basename -- "$_NW_DEV_PROJECT_ROOT")}"
+export _NW_DEV_PROJECT_NAME
+
+if [[ -z "${_NW_DEV_CONFIG_FILE:-}" ]]; then
+    if [[ -n "$_NW_DEV_PROJECT_ROOT" ]] && [[ -f "$_NW_DEV_PROJECT_ROOT/nw-dev.yml" || -f "$_NW_DEV_PROJECT_ROOT/nw-dev.yaml" ]]; then
+        if [[ -f "$_NW_DEV_PROJECT_ROOT/nw-dev.yml" ]]; then
+            _NW_DEV_CONFIG_FILE="$_NW_DEV_PROJECT_ROOT/nw-dev.yml"
+        else
+            _NW_DEV_CONFIG_FILE="$_NW_DEV_PROJECT_ROOT/nw-dev.yaml"
+        fi
+    else
+        _NW_DEV_CONFIG_FILE=""
+    fi
+
+    export _NW_DEV_CONFIG_FILE
+fi
+
+# System information
+USER_ID="$(id -u)"
+GROUP_ID="$(id -g)"
+export USER_ID
+export GROUP_ID
+
+# Remove the command name so its script receives only its own arguments
+shift
+
+# Load the command script
+# shellcheck source=/dev/null
+. "$command_script"

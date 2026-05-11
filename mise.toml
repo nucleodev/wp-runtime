@@ -1,0 +1,37 @@
+min_version = "2026.3.13"
+
+[tools]
+docker-cli = "28"
+docker-compose = "5"
+shfmt = "3"
+act = "0.2.86"
+jq = "1.7"
+yq = "4"
+hk = "1.38.0"
+pkl = "0.31.0"
+
+[env]
+_.file = [".env.development", ".env"]
+
+# Override the system Docker configuration location
+DOCKER_CONFIG = "{{ config_root }}/data/mise/docker"
+
+PROJECT_NAME = "{{ config_root | basename }}"
+PROJECT_ROOT = "{{ config_root }}"
+USER_ID = """{% if os_family() == "unix" %}{{ exec(command='id -u') | trim }}{% else %}1000{% endif %}"""
+GROUP_ID = """{% if os_family() == "unix" %}{{ exec(command='id -g') | trim }}{% else %}1000{% endif %}"""
+
+[shell_alias]
+# Compatibility alias for the old "docker-compose" format
+docker-compose = "docker-cli-plugin-docker-compose"
+
+[hooks]
+postinstall = "mise run dev:setup"
+
+[settings]
+lockfile = true
+# Allow hooks
+experimental = true
+# This gives tools installed by project mise priority in PATH. For example, this prevents
+# a Node installation outside the project from being used instead of the one installed here.
+activate_aggressive = true

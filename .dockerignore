@@ -1,0 +1,6 @@
+### Ignore everything
+/*
+
+### Directories allowed in the build
+!/rootfs/
+!/docker/

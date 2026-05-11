@@ -1,0 +1,8 @@
+###
+## Set $real_scheme from the proxy X-Forwarded-Proto header if present, defaulting to $scheme.
+## Similar to how the HttpRealIp module handles X-Forwarded-For.
+###
+map $http_x_forwarded_proto $real_scheme {
+    default $http_x_forwarded_proto;
+    ""      $scheme;
+}

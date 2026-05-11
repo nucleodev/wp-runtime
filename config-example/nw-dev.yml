@@ -1,0 +1,22 @@
+image:
+  php_version: 8.2
+  php_fpm_template: normal
+  node_version: 22
+  include_sqlsrv: false
+
+webserver:
+  port: 80
+  port_ssl: 443
+
+mariadb:
+  version: 10.11
+  port: 3306
+
+path_mappings:
+  wordpress_root_dir: "./data/wordpress"
+  uploads_dir: "./data/uploads"
+  themes_mappings:
+    araguaia: "."
+  plugins_mappings:
+    example-plugin: "<path-to>/example-plugin"
+  mariadb_data_dir: "./data/mariadb"

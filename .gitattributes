@@ -1,0 +1,28 @@
+* text=auto
+* eol=lf
+
+# Exclude everything from git archive by default
+/* export-ignore
+
+# Keep package metadata
+/README.md -export-ignore
+/LICENSE -export-ignore
+/CHANGELOG.md -export-ignore
+/CONTRIBUTING.md -export-ignore
+
+# Keep source code
+/bin -export-ignore
+/bin/** -export-ignore
+/commands -export-ignore
+/commands/** -export-ignore
+/configs -export-ignore
+/configs/** -export-ignore
+/docker -export-ignore
+/docker/** -export-ignore
+/lib -export-ignore
+/lib/** -export-ignore
+/scripts -export-ignore
+/scripts/** -export-ignore
+/templates -export-ignore
+/templates/** -export-ignore
+/nw-dev.usage.kdl -export-ignore

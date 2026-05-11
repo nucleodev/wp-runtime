@@ -1,0 +1,13 @@
+###
+## Multisite mapping
+###
+
+# Map blogs in subdirectories
+map $uri $blogname{
+    ~^(?P<blogpath>/[^/]+/)files/(.*) $blogpath;
+}
+
+map $blogname $blogid {
+    default -999;
+    #include /var/www/html/wp-content/uploads/nginx-helper/map.conf*;
+}

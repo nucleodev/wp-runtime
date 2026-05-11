@@ -1,0 +1,7 @@
+###
+## Determine whether the browser accepts WebP
+###
+map $http_accept $webp_ext {
+    default "";
+    "~*webp" ".webp";
+}

@@ -1,0 +1,24 @@
+image:
+  php_version: 8.2
+  php_fpm_template: normal
+  node_version: 22
+  include_sqlsrv: false
+
+wordpress:
+  debug: true
+  environment_type: "development"
+  db_user: "user"
+  db_password: "pass"
+  db_name: "wordpress"
+  db_charset: "utf8mb4"
+  table_prefix: "wp_"
+
+webserver:
+  hostname: "localhost"
+  port: 8080
+  port_ssl: 8443
+
+mariadb:
+  version: 10.11
+  port: 3306
+  root_password: root

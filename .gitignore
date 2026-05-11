@@ -1,0 +1,102 @@
+### Project
+/data/
+/wordpress/
+.env
+.env*.local
+
+### Codex
+/.codex
+
+### Claude
+/.claude/settings.local.json
+/.claude/worktrees/
+/.claude/projects/
+
+### OpenClaude
+
+### Copilot
+/.copilot*
+
+### Docker
+/**/docker-compose.override.yml
+
+### Composer
+/**/composer.phar
+/**/vendor/
+
+### Node NPM
+/node_modules/
+/.eslintcache/
+
+# debug
+npm-debug.*
+yarn-debug.*
+yarn-error.*
+
+# Yarn
+.yarn/*
+!.yarn/releases
+!.yarn/patches
+!.yarn/plugins
+!.yarn/sdks
+!.yarn/versions
+
+# Uncomment to use "Zero-installs" mode
+#!.yarn/cache
+
+# Comentar ao usar o modo "Zero-installs"
+.pnp.*
+
+### Github Actions
+/.env.act
+/.secrets*
+!/.secrets.example
+
+### JetBrains
+## Ignore all files in the .idea directory ...
+/.idea/*
+
+## Exceto ...
+# Main module and directory information
+!/.idea/modules.xml
+!/.idea/*.iml
+!/.idea/webResources.xml
+
+# Run configurations
+!/.idea/runConfigurations/
+!/.idea/php-docker-settings.xml
+
+# Escopos
+!/.idea/scopes/
+
+# Code formatting
+!/.idea/codeStyles/
+!/.idea/inspectionProfiles/
+
+# Language and encoding information
+!/.idea/encodings.xml
+!/.idea/vcs.xml
+!/.idea/misc.xml
+!/.idea/sqldialects.xml
+!/.idea/externalDependencies.xml
+!/.idea/laravel-plugin.xml
+!/.idea/jsLibraryMappings.xml
+!/.idea/jsLinters/eslint.xml
+!/.idea/prettier.xml
+#!/.idea/php.xml
+!/.idea/phpunit.xml
+
+### VSCode
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+*.code-workspace
+
+# Local History for Visual Studio Code
+.history/
+
+### Unorganized
+/.scratch/
+/.tmp/
