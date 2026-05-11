@@ -16,6 +16,21 @@ cd "$_NW_DEV_DIR/docker" || exit 1
 #echo "Node: ${NW_DEV_IMAGE__NODE_VERSION:-}"
 #echo "Tag: ${NW_DEV_IMAGE__TAG:-}"
 
+if [[ -z "${COMPOSER_AUTH:-}" ]] && [[ -n "${COMPOSER_GITHUB_TOKEN:-}" || -n "${GITHUB_TOKEN:-}" ]]; then
+    if [[ -n "${COMPOSER_GITHUB_TOKEN:-}" ]]; then
+        github_token="$COMPOSER_GITHUB_TOKEN"
+    else
+        github_token="$GITHUB_TOKEN"
+    fi
+
+    export COMPOSER_AUTH="{\"github-oauth\":{\"github.com\":\"${github_token}\"}}"
+fi
+
+if [[ -z "${COMPOSER_AUTH:-}" ]]; then
+    echo "A variável COMPOSER_AUTH, COMPOSER_GITHUB_TOKEN ou GITHUB_TOKEN deve ser definido para gerar a imagem." >&2
+    exit 1
+fi
+
 export PHP_VERSION="${usage_php:-${NW_DEV_IMAGE__PHP_VERSION:?--php é obrigatório}}"
 export NODE_VERSION="${usage_node:-${NW_DEV_IMAGE__NODE_VERSION:?--node é obrigatório}}"
 export INCLUDE_SQLSRV="${usage_include_sqlsrv:-${NW_DEV_IMAGE__INCLUDE_SQLSRV:-no}}"

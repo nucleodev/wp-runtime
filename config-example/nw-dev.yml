@@ -19,4 +19,6 @@ path_mappings:
     araguaia: "."
   plugins_mappings:
     example-plugin: "<path-to>/example-plugin"
+  packages_mappings:
+    example-cli: "<path-to>/example-cli"
   mariadb_data_dir: "./data/mariadb"

@@ -4,6 +4,14 @@ group "default" {
     ]
 }
 
+variable "COMPOSER_AUTH" {
+    type    = string
+    validation {
+        condition     = COMPOSER_AUTH != ""
+        error_message = "COMPOSER_AUTH is required."
+    }
+}
+
 variable "_NW_DEV_IMAGE_NAME" {
     type    = string
     validation {
@@ -62,6 +70,10 @@ target "wordpress" {
         NODE_VERSION = NODE_VERSION
         INCLUDE_SQLSRV = INCLUDE_SQLSRV
     }
+
+    secret = [
+        "id=composer_auth,env=COMPOSER_AUTH",
+    ]
 
     tags = [
         "${_NW_DEV_IMAGE_NAME}:${IMAGE_TAG}",
