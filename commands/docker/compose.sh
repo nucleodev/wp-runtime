@@ -4,7 +4,9 @@ requires_nw_project
 load_nw_dev_runtime_env "$_NW_DEV_CONFIG_FILE" "$_NW_DEV_DEFAULT_CONFIG_FILE"
 
 model_file="$(mktemp)"
-trap 'rm -f "$model_file"' EXIT
+override_file="$(mktemp)"
+trap 'rm -f "$model_file" "$override_file"' EXIT
+
 build_nw_dev_model_file "$model_file"
 prepare_nw_dev_host_paths "$model_file"
 
@@ -48,13 +50,12 @@ if ! check_docker_image "$_NW_DEV_IMAGE_NAME:${NW_DEV_RUNTIME__IMAGE_TAG:?}"; th
     exit 1
 fi
 
-compose_files=()
+compose_files=(-f "$_NW_DEV_DIR/templates/compose.yaml")
 compose_override_files=()
 
 add_compose_file() {
     local target_array_name="${1:?Missing target array name}"
     local file="${2:-}"
-
     local -n target_array="$target_array_name"
 
     [[ -n "$file" && -f "$file" ]] || return 1
@@ -78,10 +79,6 @@ add_first_existing_compose_file() {
     return 1
 }
 
-# NW Dev compose file
-add_compose_file "$_NW_DEV_DIR/templates/compose.yaml"
-
-# Main compose file
 add_first_existing_compose_file compose_files \
     "${NW_COMPOSE_FILE:-}" \
     "${COMPOSE_FILE:-}" \
@@ -91,7 +88,6 @@ add_first_existing_compose_file compose_files \
     "$_NW_DEV_PROJECT_ROOT/docker-compose.yml" \
     || true
 
-# Override compose file
 add_first_existing_compose_file compose_override_files \
     "${NW_COMPOSE_OVERRIDE_FILE:-}" \
     "$_NW_DEV_PROJECT_ROOT/docker-compose.override.yaml" \
@@ -120,10 +116,9 @@ build_nw_dev_override() {
         ]
         + (if $activeInWeb then [($m.active_project.host_path + ":" + $m.active_project.container_path)] else [] end)
         + ($webMapped | map(.host_path + ":" + .container_path))) as $webVolumes |
-        ([
-            ($m.active_project.host_path + ":" + $m.active_project.container_path)
-        ]
-        + ($m.mapped_projects | map(.host_path + ":" + .container_path))) as $wordpressProjectVolumes |
+        ([(
+            $m.active_project.host_path + ":" + $m.active_project.container_path
+        )] + ($m.mapped_projects | map(.host_path + ":" + .container_path))) as $wordpressProjectVolumes |
         {
             services: {
                 wordpress: {
@@ -147,12 +142,12 @@ if [[ -n "${NW_DEV_RUNTIME__PHP_FPM_TEMPLATE:-}" && ! -f "$_NW_DEV_DIR/docker/ph
     exit 1
 fi
 
-# Transforma os argumentos em array
 declare -a compose_args
 eval "compose_args=(${usage_compose_args:-})"
 
-build_nw_dev_override "$model_file" \
-    | run_docker_compose \
-        --project-name "$_NW_DEV_PROJECT_NAME" \
-        --project-directory "$_NW_DEV_PROJECT_ROOT" \
-        "${compose_files[@]}" -f - "${compose_override_files[@]}" "${compose_args[@]}"
+build_nw_dev_override "$model_file" >"$override_file"
+
+run_docker_compose \
+    --project-name "$_NW_DEV_PROJECT_NAME" \
+    --project-directory "$_NW_DEV_PROJECT_ROOT" \
+    "${compose_files[@]}" -f "$override_file" "${compose_override_files[@]}" "${compose_args[@]}"

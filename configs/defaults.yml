@@ -23,10 +23,10 @@ mariadb:
   port: 3306
   root_password: root
 
-path_mappings:
-  wordpress_root_dir: "./.nw-dev/wordpress"
-  uploads_dir: "./.nw-dev/uploads"
-  mariadb_data_dir: "./.nw-dev/mariadb"
+#path_mappings:
+#  wordpress_root_dir: "./.nw-dev/wordpress"
+#  uploads_dir: "./.nw-dev/uploads"
+#  mariadb_data_dir: "./.nw-dev/mariadb"
 
 dev:
   detect:

@@ -1,5 +1,4 @@
 services:
-
   wordpress:
     image: "${_NW_DEV_IMAGE_NAME:?}:${NW_DEV_RUNTIME__IMAGE_TAG:?}"
     container_name: "${_NW_DEV_PROJECT_NAME:?}-wordpress"
@@ -30,8 +29,8 @@ services:
     volumes:
       - "$_NW_DEV_DIR/docker/php/fpm/${NW_DEV_RUNTIME__PHP_FPM_TEMPLATE:-normal}.conf:/usr/local/etc/php-fpm.d/www.conf"
       - "$_NW_DEV_DIR/docker/php/custom.ini:/usr/local/etc/php/conf.d/custom.ini"
-    entrypoint: [ "/bin/bash", "/usr/local/bin/legacy-runtime-entrypoint.sh" ]
-    command: [ "php-fpm" ]
+    entrypoint: ["/bin/bash", "/usr/local/bin/legacy-runtime-entrypoint.sh"]
+    command: ["php-fpm"]
     networks:
       - default
 
@@ -59,7 +58,7 @@ services:
     ports:
       - "${NW_DEV_WEBSERVER__PORT:-8080}:${NW_DEV_WEBSERVER__PORT:-8080}"
       - "${NW_DEV_WEBSERVER__PORT_SSL:-8443}:${NW_DEV_WEBSERVER__PORT_SSL:-8443}"
-    command: [ "nginx-debug", "-g", "daemon off;" ]
+    command: ["nginx-debug", "-g", "daemon off;"]
     networks:
       - default
 
@@ -76,7 +75,7 @@ services:
       MARIADB_DATABASE: "${NW_DEV_WORDPRESS__DB_NAME:-wordpress}"
     ports:
       - "${NW_DEV_MARIADB__PORT:-3306}:3306"
-    command: [ "mysqld", "--innodb-flush-method=fsync" ]
+    command: ["mysqld", "--innodb-flush-method=fsync"]
     networks:
       - default
 
