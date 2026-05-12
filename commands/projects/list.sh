@@ -2,12 +2,14 @@
 
 requires_nw_project
 
-manifest_file="$(refresh_nw_dev_manifest)"
+model_file="$(mktemp)"
+trap 'rm -f "$model_file"' EXIT
+build_nw_dev_model_file "$model_file"
 
 output_format="${usage_format:-table}"
 
 if [[ "$output_format" == "json" ]]; then
-    cat "$manifest_file"
+    cat "$model_file"
     exit 0
 elif [[ "$output_format" != "table" ]]; then
     echo "Formato inválido: $output_format" >&2
@@ -40,4 +42,4 @@ jq -r '
         )[]
     ]
     | @tsv
-' "$manifest_file" | column -t -s $'\t'
+' "$model_file" | column -t -s $'\t'

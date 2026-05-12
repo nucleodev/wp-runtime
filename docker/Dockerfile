@@ -105,11 +105,13 @@ RUN install -d -m 1777 \
 # Allow ordinary users to use the global npm directory without unrestricted write access to the root
     && find "$NPM_CONFIG_PREFIX" -type d -exec chmod 1777 {} + \
     && find "$NPM_CONFIG_PREFIX" -type f -exec chmod a+rX {} + \
-# Yarn
-    && curl -sS https://dl.yarnpkg.com/debian/pubkey.gpg | gpg --dearmor -o /usr/share/keyrings/yarnkey.gpg \
-    && echo "deb [signed-by=/usr/share/keyrings/yarnkey.gpg] https://dl.yarnpkg.com/debian/ stable main" | tee /etc/apt/sources.list.d/yarn.list \
-    && apt-get -y update \
-    && apt-get -y install yarn \
+# Yarn Modern via Corepack
+    && if [ -z "$(command -v corepack)" ]; then \
+        npm install -g corepack; \
+    fi \
+    && corepack enable \
+    && corepack prepare yarn@stable --activate \
+    && yarn --version \
 # Composer
     && curl -sS https://getcomposer.org/installer | php -- --install-dir=/usr/local/bin --filename=composer \
 # WP-CLI

@@ -27,39 +27,35 @@ run_hook_scripts() {
 }
 
 run_dev_services() {
-    local manifest_path="${NW_DEV_MANIFEST:-/run/nw-dev/manifest.json}"
+    local services_json="${NW_DEV_SERVICES_JSON:-[]}"
     local service_payload
-    local service_name
     local service_command
     local service_workdir
-    local service_project
 
     echo "== Iniciando serviços de desenvolvimento"
 
-    if [[ ! -f "$manifest_path" ]]; then
-        echo "Manifesto do nw-dev não encontrado em $manifest_path" >&2
+    if ! jq -e 'type == "array" and all(.[]; (.workdir | type == "string") and (.command | type == "string"))' >/dev/null <<<"$services_json"; then
+        echo "NW_DEV_SERVICES_JSON inválido" >&2
         exit 1
     fi
 
     while IFS= read -r service_payload; do
-        service_name="$(jq -r '.name' <<<"$service_payload")"
         service_command="$(jq -r '.command' <<<"$service_payload")"
-        service_workdir="$(jq -r '.working_dir_container' <<<"$service_payload")"
-        service_project="$(jq -r '.project' <<<"$service_payload")"
+        service_workdir="$(jq -r '.workdir' <<<"$service_payload")"
 
         if [[ -z "$service_command" || "$service_command" == "null" ]]; then
             continue
         elif [[ ! -d "$service_workdir" ]]; then
-            echo "Serviço $service_project/$service_name ignorado: diretório inexistente em $service_workdir" >&2
+            echo "Serviço ignorado: diretório inexistente em $service_workdir" >&2
             continue
         fi
 
-        echo "-- $service_project/$service_name - $service_command"
+        echo "-- $service_workdir - $service_command"
         (
             cd "$service_workdir"
             exec bash -lc "$service_command"
         ) &
-    done < <(jq -c '.services[] | select(.autostart == true)' "$manifest_path")
+    done < <(jq -c '.[]' <<<"$services_json")
 }
 
 if [[ -z "${1:-}" || "$1" == "php-fpm" ]]; then

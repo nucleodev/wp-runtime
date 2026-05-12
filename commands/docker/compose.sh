@@ -2,26 +2,29 @@
 
 requires_nw_project
 load_nw_dev_runtime_env "$_NW_DEV_CONFIG_FILE" "$_NW_DEV_DEFAULT_CONFIG_FILE"
-manifest_path="$(refresh_nw_dev_manifest)"
-prepare_nw_dev_host_paths "$manifest_path"
+
+model_file="$(mktemp)"
+trap 'rm -f "$model_file"' EXIT
+build_nw_dev_model_file "$model_file"
+prepare_nw_dev_host_paths "$model_file"
 
 export NW_DEV_RUNTIME__IMAGE_TAG="${NW_DEV_RUNTIME__IMAGE_TAG:?}"
-export NW_DEV_WEBSERVER__HOSTNAME="$(jq -r '.webserver.hostname' "$manifest_path")"
-export NW_DEV_WEBSERVER__PORT="$(jq -r '.webserver.port' "$manifest_path")"
-export NW_DEV_WEBSERVER__PORT_SSL="$(jq -r '.webserver.port_ssl' "$manifest_path")"
-export NW_DEV_WORDPRESS__DEBUG="$(jq -r '.wordpress.debug' "$manifest_path")"
-export NW_DEV_WORDPRESS__ENVIRONMENT_TYPE="$(jq -r '.wordpress.environment_type' "$manifest_path")"
-export NW_DEV_WORDPRESS__DB_USER="$(jq -r '.wordpress.db_user' "$manifest_path")"
-export NW_DEV_WORDPRESS__DB_PASSWORD="$(jq -r '.wordpress.db_password' "$manifest_path")"
-export NW_DEV_WORDPRESS__DB_NAME="$(jq -r '.wordpress.db_name' "$manifest_path")"
-export NW_DEV_WORDPRESS__DB_CHARSET="$(jq -r '.wordpress.db_charset' "$manifest_path")"
-export NW_DEV_WORDPRESS__TABLE_PREFIX="$(jq -r '.wordpress.table_prefix' "$manifest_path")"
-export NW_DEV_MARIADB__VERSION="$(jq -r '.mariadb.version' "$manifest_path")"
-export NW_DEV_MARIADB__PORT="$(jq -r '.mariadb.port' "$manifest_path")"
-export NW_DEV_MARIADB__ROOT_PASSWORD="$(jq -r '.mariadb.root_password' "$manifest_path")"
-export NW_DEV_ACTIVE_PROJECT__CONTAINER_PATH="$(jq -r '.active_project.container_path' "$manifest_path")"
-export NW_DEV_ACTIVE_PROJECT__KIND="$(jq -r '.active_project.kind' "$manifest_path")"
-export NW_DEV_MANIFEST_CONTAINER_PATH="/run/nw-dev/manifest.json"
+export NW_DEV_WEBSERVER__HOSTNAME="$(jq -r '.webserver.hostname' "$model_file")"
+export NW_DEV_WEBSERVER__PORT="$(jq -r '.webserver.port' "$model_file")"
+export NW_DEV_WEBSERVER__PORT_SSL="$(jq -r '.webserver.port_ssl' "$model_file")"
+export NW_DEV_WORDPRESS__DEBUG="$(jq -r '.wordpress.debug' "$model_file")"
+export NW_DEV_WORDPRESS__ENVIRONMENT_TYPE="$(jq -r '.wordpress.environment_type' "$model_file")"
+export NW_DEV_WORDPRESS__DB_USER="$(jq -r '.wordpress.db_user' "$model_file")"
+export NW_DEV_WORDPRESS__DB_PASSWORD="$(jq -r '.wordpress.db_password' "$model_file")"
+export NW_DEV_WORDPRESS__DB_NAME="$(jq -r '.wordpress.db_name' "$model_file")"
+export NW_DEV_WORDPRESS__DB_CHARSET="$(jq -r '.wordpress.db_charset' "$model_file")"
+export NW_DEV_WORDPRESS__TABLE_PREFIX="$(jq -r '.wordpress.table_prefix' "$model_file")"
+export NW_DEV_MARIADB__VERSION="$(jq -r '.mariadb.version' "$model_file")"
+export NW_DEV_MARIADB__PORT="$(jq -r '.mariadb.port' "$model_file")"
+export NW_DEV_MARIADB__ROOT_PASSWORD="$(jq -r '.mariadb.root_password' "$model_file")"
+export NW_DEV_ACTIVE_PROJECT__CONTAINER_PATH="$(jq -r '.active_project.container_path' "$model_file")"
+export NW_DEV_ACTIVE_PROJECT__KIND="$(jq -r '.active_project.kind' "$model_file")"
+export NW_DEV_SERVICES_JSON="$(build_nw_dev_services_payload_json "$model_file")"
 
 if ! check_docker_image "$_NW_DEV_IMAGE_NAME:${NW_DEV_RUNTIME__IMAGE_TAG:?}"; then
     echo "Imagem \"$_NW_DEV_IMAGE_NAME:$NW_DEV_RUNTIME__IMAGE_TAG\" não encontrada. Executando build..."
@@ -75,6 +78,9 @@ add_first_existing_compose_file() {
     return 1
 }
 
+# NW Dev compose file
+add_compose_file "$_NW_DEV_DIR/templates/compose.yaml"
+
 # Main compose file
 add_first_existing_compose_file compose_files \
     "${NW_COMPOSE_FILE:-}" \
@@ -83,7 +89,7 @@ add_first_existing_compose_file compose_files \
     "$_NW_DEV_PROJECT_ROOT/compose.yml" \
     "$_NW_DEV_PROJECT_ROOT/docker-compose.yaml" \
     "$_NW_DEV_PROJECT_ROOT/docker-compose.yml" \
-    "$_NW_DEV_DIR/templates/compose.yaml"
+    || true
 
 # Override compose file
 add_first_existing_compose_file compose_override_files \
@@ -95,17 +101,15 @@ add_first_existing_compose_file compose_override_files \
     || true
 
 build_nw_dev_override() {
-    local manifest_file="${1:-}"
+    local model_json_file="${1:-}"
 
-    if [[ -z "$manifest_file" || ! -f "$manifest_file" ]]; then
+    if [[ -z "$model_json_file" || ! -f "$model_json_file" ]]; then
         printf '{}\n'
         return 0
     fi
 
     jq -n \
-        --slurpfile manifest "$manifest_file" \
-        --arg manifest_container_path "$NW_DEV_MANIFEST_CONTAINER_PATH" \
-        --arg host_manifest_path "$manifest_file" '
+        --slurpfile manifest "$model_json_file" '
         ($manifest[0]) as $m |
         ($m.active_project.container_path | startswith("/var/www/html/")) as $activeInWeb |
         ($m.mapped_projects | map(select(.container_path | startswith("/var/www/html/")))) as $webMapped |
@@ -119,8 +123,7 @@ build_nw_dev_override() {
         ([
             ($m.active_project.host_path + ":" + $m.active_project.container_path)
         ]
-        + ($m.mapped_projects | map(.host_path + ":" + .container_path))
-        + [($host_manifest_path + ":" + $manifest_container_path + ":ro")]) as $wordpressProjectVolumes |
+        + ($m.mapped_projects | map(.host_path + ":" + .container_path))) as $wordpressProjectVolumes |
         {
             services: {
                 wordpress: {
@@ -148,7 +151,7 @@ fi
 declare -a compose_args
 eval "compose_args=(${usage_compose_args:-})"
 
-build_nw_dev_override "$manifest_path" \
+build_nw_dev_override "$model_file" \
     | run_docker_compose \
         --project-name "$_NW_DEV_PROJECT_NAME" \
         --project-directory "$_NW_DEV_PROJECT_ROOT" \

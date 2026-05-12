@@ -35,18 +35,6 @@ resolve_nw_dev_path() {
 }
 export -f resolve_nw_dev_path
 
-get_nw_dev_manifest_dir() {
-    requires_nw_project
-    printf '%s\n' "$_NW_DEV_PROJECT_ROOT/.nw-dev/generated"
-}
-export -f get_nw_dev_manifest_dir
-
-get_nw_dev_manifest_path() {
-    requires_nw_project
-    printf '%s\n' "$(get_nw_dev_manifest_dir)/manifest.json"
-}
-export -f get_nw_dev_manifest_path
-
 prepare_nw_dev_host_paths() {
     local manifest_path="${1:-}"
     local project_path
@@ -65,7 +53,6 @@ prepare_nw_dev_host_paths() {
             $manifest.paths.wordpress_root_dir,
             $manifest.paths.uploads_dir,
             $manifest.paths.mariadb_data_dir,
-            ($manifest.config_file | sub("/[^/]+$"; "") + "/.nw-dev/generated"),
             ($manifest.paths.wordpress_root_dir + "/wp-content/uploads")
         ]
         + (
@@ -79,18 +66,40 @@ prepare_nw_dev_host_paths() {
 }
 export -f prepare_nw_dev_host_paths
 
-refresh_nw_dev_manifest() {
-    local manifest_path
-    manifest_path="$(get_nw_dev_manifest_path)"
+build_nw_dev_services_payload_json() {
+    local manifest_path="${1:-}"
+
+    if [[ -z "$manifest_path" || ! -f "$manifest_path" ]]; then
+        echo "Manifesto do nw-dev não encontrado: $manifest_path" >&2
+        return 2
+    fi
+
+    jq -c '
+        .services
+        | map(select(.autostart == true))
+        | map({
+            workdir: .working_dir_container,
+            command: .command
+        })
+    ' "$manifest_path"
+}
+export -f build_nw_dev_services_payload_json
+
+build_nw_dev_model_file() {
+    local output_file="${1:-}"
+
+    if [[ -z "$output_file" ]]; then
+        echo "Uso: build_nw_dev_model_file <arquivo_saida>" >&2
+        return 2
+    fi
+
     write_nw_dev_manifest \
         "$_NW_DEV_PROJECT_ROOT" \
         "$_NW_DEV_CONFIG_FILE" \
         "$_NW_DEV_DEFAULT_CONFIG_FILE" \
-        "$manifest_path"
-
-    printf '%s\n' "$manifest_path"
+        "$output_file"
 }
-export -f refresh_nw_dev_manifest
+export -f build_nw_dev_model_file
 
 read_nw_dev_value() {
     local yaml_path="${1:-}"

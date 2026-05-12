@@ -22,7 +22,6 @@ The recommended convention is to keep generated directories under `.nw-dev/`:
 - `.nw-dev/wordpress`
 - `.nw-dev/uploads`
 - `.nw-dev/mariadb`
-- `.nw-dev/generated/manifest.json`
 
 ## Main commands
 
