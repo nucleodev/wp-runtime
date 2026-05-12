@@ -21,6 +21,7 @@ source "$_NW_DEV_DIR/lib/helpers.sh"
 source "$_NW_DEV_DIR/lib/docker.sh"
 source "$_NW_DEV_DIR/lib/commands.sh"
 source "$_NW_DEV_DIR/lib/project.sh"
+source "$_NW_DEV_DIR/lib/manifest.sh"
 
 ##
 # Check whether required dependencies are installed.
@@ -124,9 +125,6 @@ fi
 _NW_DEV_PROJECT_ROOT="$(get_wp_project_root "$PWD")"
 export _NW_DEV_PROJECT_ROOT
 
-_NW_DEV_PROJECT_NAME="${_NW_DEV_PROJECT_NAME:-$(basename -- "$_NW_DEV_PROJECT_ROOT")}"
-export _NW_DEV_PROJECT_NAME
-
 if [[ -z "${_NW_DEV_CONFIG_FILE:-}" ]]; then
     if [[ -n "$_NW_DEV_PROJECT_ROOT" ]] && [[ -f "$_NW_DEV_PROJECT_ROOT/nw-dev.yml" || -f "$_NW_DEV_PROJECT_ROOT/nw-dev.yaml" ]]; then
         if [[ -f "$_NW_DEV_PROJECT_ROOT/nw-dev.yml" ]]; then
@@ -140,6 +138,9 @@ if [[ -z "${_NW_DEV_CONFIG_FILE:-}" ]]; then
 
     export _NW_DEV_CONFIG_FILE
 fi
+
+_NW_DEV_PROJECT_NAME="${_NW_DEV_PROJECT_NAME:-$(get_nw_dev_project_name "$_NW_DEV_CONFIG_FILE" "$(basename -- "$_NW_DEV_PROJECT_ROOT")")}"
+export _NW_DEV_PROJECT_NAME
 
 # System information
 USER_ID="$(id -u)"

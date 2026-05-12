@@ -1,18 +1,47 @@
 # Run docker-compose with the configuration applied
 
-load_nw_dev_configs "$_NW_DEV_CONFIG_FILE" "$_NW_DEV_DEFAULT_CONFIG_FILE"
+requires_nw_project
+load_nw_dev_runtime_env "$_NW_DEV_CONFIG_FILE" "$_NW_DEV_DEFAULT_CONFIG_FILE"
+manifest_path="$(refresh_nw_dev_manifest)"
+prepare_nw_dev_host_paths "$manifest_path"
 
-if ! check_docker_image "$_NW_DEV_IMAGE_NAME:${NW_DEV_IMAGE__TAG:?}"; then
-    echo "Imagem \"$_NW_DEV_IMAGE_NAME:$NW_DEV_IMAGE__TAG\" não encontrada. Executando build..."
-    run_nw_dev image:build \
-        --php-version "${NW_DEV_IMAGE__PHP_VERSION:?}" \
-        --node-version "${NW_DEV_IMAGE__NODE_VERSION:?}" \
-        --include-sqlsrv "${NW_DEV_IMAGE__INCLUDE_SQLSRV:?}" \
-        --tag-name "${NW_DEV_IMAGE__TAG:?}"
+export NW_DEV_RUNTIME__IMAGE_TAG="${NW_DEV_RUNTIME__IMAGE_TAG:?}"
+export NW_DEV_WEBSERVER__HOSTNAME="$(jq -r '.webserver.hostname' "$manifest_path")"
+export NW_DEV_WEBSERVER__PORT="$(jq -r '.webserver.port' "$manifest_path")"
+export NW_DEV_WEBSERVER__PORT_SSL="$(jq -r '.webserver.port_ssl' "$manifest_path")"
+export NW_DEV_WORDPRESS__DEBUG="$(jq -r '.wordpress.debug' "$manifest_path")"
+export NW_DEV_WORDPRESS__ENVIRONMENT_TYPE="$(jq -r '.wordpress.environment_type' "$manifest_path")"
+export NW_DEV_WORDPRESS__DB_USER="$(jq -r '.wordpress.db_user' "$manifest_path")"
+export NW_DEV_WORDPRESS__DB_PASSWORD="$(jq -r '.wordpress.db_password' "$manifest_path")"
+export NW_DEV_WORDPRESS__DB_NAME="$(jq -r '.wordpress.db_name' "$manifest_path")"
+export NW_DEV_WORDPRESS__DB_CHARSET="$(jq -r '.wordpress.db_charset' "$manifest_path")"
+export NW_DEV_WORDPRESS__TABLE_PREFIX="$(jq -r '.wordpress.table_prefix' "$manifest_path")"
+export NW_DEV_MARIADB__VERSION="$(jq -r '.mariadb.version' "$manifest_path")"
+export NW_DEV_MARIADB__PORT="$(jq -r '.mariadb.port' "$manifest_path")"
+export NW_DEV_MARIADB__ROOT_PASSWORD="$(jq -r '.mariadb.root_password' "$manifest_path")"
+export NW_DEV_ACTIVE_PROJECT__CONTAINER_PATH="$(jq -r '.active_project.container_path' "$manifest_path")"
+export NW_DEV_ACTIVE_PROJECT__KIND="$(jq -r '.active_project.kind' "$manifest_path")"
+export NW_DEV_MANIFEST_CONTAINER_PATH="/run/nw-dev/manifest.json"
+
+if ! check_docker_image "$_NW_DEV_IMAGE_NAME:${NW_DEV_RUNTIME__IMAGE_TAG:?}"; then
+    echo "Imagem \"$_NW_DEV_IMAGE_NAME:$NW_DEV_RUNTIME__IMAGE_TAG\" não encontrada. Executando build..."
+
+    image_build_args=(
+        image:build
+        --php "${NW_DEV_RUNTIME__PHP_VERSION:?}"
+        --node "${NW_DEV_RUNTIME__NODE_VERSION:?}"
+        --tag-name "${NW_DEV_RUNTIME__IMAGE_TAG:?}"
+    )
+
+    if is_true "${NW_DEV_RUNTIME__INCLUDE_SQLSRV:-no}"; then
+        image_build_args+=(--include-sqlsrv)
+    fi
+
+    run_nw_dev "${image_build_args[@]}"
 fi
 
-if ! check_docker_image "$_NW_DEV_IMAGE_NAME:${NW_DEV_IMAGE__TAG:?}"; then
-    echo "Falha ao encontrar ou construir a imagem \"$_NW_DEV_IMAGE_NAME:$NW_DEV_IMAGE__TAG\"." >&2
+if ! check_docker_image "$_NW_DEV_IMAGE_NAME:${NW_DEV_RUNTIME__IMAGE_TAG:?}"; then
+    echo "Falha ao encontrar ou construir a imagem \"$_NW_DEV_IMAGE_NAME:$NW_DEV_RUNTIME__IMAGE_TAG\"." >&2
     exit 1
 fi
 
@@ -65,230 +94,61 @@ add_first_existing_compose_file compose_override_files \
     "$_NW_DEV_PROJECT_ROOT/compose.override.yml" \
     || true
 
-#yaml_quote_string() {
-#    local value="${1:-}"
-#
-#    # Escape single quotes for YAML single-quoted strings.
-#    value="$(printf '%s' "$value" | sed "s/'/''/g")"
-#
-#    printf "'%s'" "$value"
-#}
-#
-#append_volume_if_defined() {
-#    local source_path="${1:-}"
-#    local target_path="${2:-}"
-#    local -n volumes_ref="$3"
-#
-#    if [[ -n "$source_path" ]]; then
-#        volumes_ref+=("$source_path:$target_path")
-#    fi
-#}
-#
-#build_nw_dev_override() {
-#    local nw_dev_file="${1:-nw-dev.yml}"
-#
-#    if [[ ! -f "$nw_dev_file" ]]; then
-#        printf '{}\n'
-#        return 0
-#    fi
-#
-#    local wordpress_root_dir
-#    local uploads_dir
-#    local mariadb_data_dir
-#    local theme_name
-#    local theme_path
-#    local plugin_name
-#    local plugin_path
-#    local volume
-#
-#    local web_volumes=()
-#
-#    wordpress_root_dir="$(yq e -r '.path_mappings.wordpress_root_dir // ""' "$nw_dev_file")"
-#    uploads_dir="$(yq e -r '.path_mappings.uploads_dir // ""' "$nw_dev_file")"
-#    mariadb_data_dir="$(yq e -r '.path_mappings.mariadb_data_dir // ""' "$nw_dev_file")"
-#
-#    append_volume_if_defined "$wordpress_root_dir" "/var/www/html" web_volumes
-#    append_volume_if_defined "$uploads_dir" "/var/www/html/wp-content/uploads" web_volumes
-#
-#    while IFS=$'\t' read -r theme_name theme_path; do
-#        [[ -z "$theme_name" || -z "$theme_path" ]] && continue
-#
-#        web_volumes+=("$theme_path:/var/www/html/wp-content/themes/$theme_name")
-#    done < <(
-#        yq e -r '
-#            .path_mappings.themes_mappings // {}
-#            | to_entries
-#            | .[]
-#            | .key + "\t" + .value
-#        ' "$nw_dev_file"
-#    )
-#
-#    while IFS=$'\t' read -r plugin_name plugin_path; do
-#        [[ -z "$plugin_name" || -z "$plugin_path" ]] && continue
-#
-#        web_volumes+=("$plugin_path:/var/www/html/wp-content/plugins/$plugin_name")
-#    done < <(
-#        yq e -r '
-#            .path_mappings.plugins_mappings // {}
-#            | to_entries
-#            | .[]
-#            | .key + "\t" + .value
-#        ' "$nw_dev_file"
-#    )
-#
-#    if ((${#web_volumes[@]} == 0)) && [[ -z "$mariadb_data_dir" ]]; then
-#        printf '{}\n'
-#        return 0
-#    fi
-#
-#    printf 'services:\n'
-#
-#    if ((${#web_volumes[@]} > 0)); then
-#        printf '  wordpress:\n'
-#        printf '    volumes:\n'
-#
-#        for volume in "${web_volumes[@]}"; do
-#            printf '      - %s\n' "$(yaml_quote_string "$volume")"
-#        done
-#
-#        printf '  nginx:\n'
-#        printf '    volumes:\n'
-#
-#        for volume in "${web_volumes[@]}"; do
-#            printf '      - %s\n' "$(yaml_quote_string "$volume")"
-#        done
-#    fi
-#
-#    # MariaDB
-#    if [[ -n "$mariadb_data_dir" ]]; then
-#        printf '  mariadb:\n'
-#        printf '    volumes:\n'
-#        printf '      - %s\n' "$(yaml_quote_string "$mariadb_data_dir:/var/lib/mysql")"
-#    fi
-#}
-
 build_nw_dev_override() {
-    local nw_dev_file="${1:-nw-dev.yml}"
+    local manifest_file="${1:-}"
 
-    if [[ ! -f "$nw_dev_file" ]]; then
+    if [[ -z "$manifest_file" || ! -f "$manifest_file" ]]; then
         printf '{}\n'
         return 0
     fi
 
-    NW_DEV_CONFIG_FILE="$nw_dev_file" yq e -n -o=yaml '
-        load(strenv(NW_DEV_CONFIG_FILE)) as $config |
-
-        ($config.path_mappings // {}) as $paths |
-
-        (
-            [
-                (
-                    $paths.wordpress_root_dir // ""
-                    | select(. != "")
-                    | . + ":/var/www/html"
-                ),
-                (
-                    $paths.uploads_dir // ""
-                    | select(. != "")
-                    | . + ":/var/www/html/wp-content/uploads"
-                )
-            ]
-            +
-            (
-                $paths.themes_mappings // {}
-                | to_entries
-                | map((.value | tostring) + ":/var/www/html/wp-content/themes/" + .key)
-            )
-            +
-            (
-                $paths.plugins_mappings // {}
-                | to_entries
-                | map((.value | tostring) + ":/var/www/html/wp-content/plugins/" + .key)
-            )
-        ) as $webVolumes |
-
-        (
-            $paths.packages_mappings // {}
-            | to_entries
-            | map((.value | tostring) + ":/var/www/packages/" + .key)
-        ) as $packageVolumes |
-
-        ($webVolumes + $packageVolumes) as $wordpressVolumes |
-
-        ($paths.mariadb_data_dir // "") as $mariadbDataDir |
-
-        (
-            [
-                (
-                    {
-                        "key": "wordpress",
-                        "value": {
-                            "volumes": $wordpressVolumes
-                        }
-                    }
-                    | select($wordpressVolumes | length > 0)
-                ),
-                (
-                    {
-                        "key": "nginx",
-                        "value": {
-                            "volumes": $webVolumes
-                        }
-                    }
-                    | select($webVolumes | length > 0)
-                ),
-                (
-                    {
-                        "key": "mariadb",
-                        "value": {
-                            "volumes": [
-                                $mariadbDataDir + ":/var/lib/mysql"
-                            ]
-                        }
-                    }
-                    | select($mariadbDataDir != "")
-                )
-            ]
-            | from_entries
-        ) as $services |
-
-        (
-            [{}]
-            +
-            (
-                [
-                    {
-                        "services": $services
-                    }
-                ]
-                | map(select($services | length > 0))
-            )
-        )
-        | .[-1]
+    jq -n \
+        --slurpfile manifest "$manifest_file" \
+        --arg manifest_container_path "$NW_DEV_MANIFEST_CONTAINER_PATH" \
+        --arg host_manifest_path "$manifest_file" '
+        ($manifest[0]) as $m |
+        ($m.active_project.container_path | startswith("/var/www/html/")) as $activeInWeb |
+        ($m.mapped_projects | map(select(.container_path | startswith("/var/www/html/")))) as $webMapped |
+        ($m.mapped_projects | map(select(.container_path | startswith("/var/www/packages/")))) as $packageMapped |
+        ([
+            ($m.paths.wordpress_root_dir + ":/var/www/html"),
+            ($m.paths.uploads_dir + ":/var/www/html/wp-content/uploads")
+        ]
+        + (if $activeInWeb then [($m.active_project.host_path + ":" + $m.active_project.container_path)] else [] end)
+        + ($webMapped | map(.host_path + ":" + .container_path))) as $webVolumes |
+        ([
+            ($m.active_project.host_path + ":" + $m.active_project.container_path)
+        ]
+        + ($m.mapped_projects | map(.host_path + ":" + .container_path))
+        + [($host_manifest_path + ":" + $manifest_container_path + ":ro")]) as $wordpressProjectVolumes |
+        {
+            services: {
+                wordpress: {
+                    volumes: ($webVolumes + ($packageMapped | map(.host_path + ":" + .container_path)) + $wordpressProjectVolumes | unique)
+                },
+                nginx: {
+                    volumes: $webVolumes
+                },
+                mariadb: {
+                    volumes: [($m.paths.mariadb_data_dir + ":/var/lib/mysql")]
+                }
+            }
+        }
     '
 }
 
-if [[ -n "${NW_DEV_IMAGE__PHP_FPM_TEMPLATE:-}" && ! -f "$_NW_DEV_DIR/docker/php/fpm/${NW_DEV_IMAGE__PHP_FPM_TEMPLATE:-}.conf" ]]; then
-    echo "O template $NW_DEV_IMAGE__PHP_FPM_TEMPLATE não foi encontrado." >&2
+if [[ -n "${NW_DEV_RUNTIME__PHP_FPM_TEMPLATE:-}" && ! -f "$_NW_DEV_DIR/docker/php/fpm/${NW_DEV_RUNTIME__PHP_FPM_TEMPLATE:-}.conf" ]]; then
+    echo "O template $NW_DEV_RUNTIME__PHP_FPM_TEMPLATE não foi encontrado." >&2
     echo "Opções disponíveis:" >&2
     echo "$(cd "$_NW_DEV_DIR/docker/php/fpm/" && ls -1 *.conf | sed -E "s|.conf$||")" >&2
     exit 1
 fi
 
-#build_nw_dev_override
-#exit
-#echo "${compose_files[*]}"
-#exit
-
 # Transforma os argumentos em array
 declare -a compose_args
 eval "compose_args=(${usage_compose_args:-})"
 
-# Docker Compose loading order:
-# 1. Load the default file first
-# 2. Load piped configuration generated from nw-dev.yml
-# 3. Load the override file, which can override the default configuration
-build_nw_dev_override "$_NW_DEV_CONFIG_FILE" \
+build_nw_dev_override "$manifest_path" \
     | run_docker_compose \
         --project-name "$_NW_DEV_PROJECT_NAME" \
         --project-directory "$_NW_DEV_PROJECT_ROOT" \

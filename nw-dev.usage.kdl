@@ -37,11 +37,6 @@ cmd "docker:compose" help="Run docker compose in the project context" {
     arg "[compose-args]" var=#true help="Arguments for \"docker compose\""
 }
 
-cmd "docker:dip" help="Run dip in the project context" {
-    alias "dip"
-    arg "[dip-args]" var=#true help="Arguments for \"dip\""
-}
-
 /*
  * Container execution commands
  */
@@ -53,30 +48,11 @@ cmd "dev:start" help="Start development services" {
     flag "--include-sqlsrv" help="Install the `sqlsrv` and `pdo_sqlsrv` PHP drivers" default="no"
 }
 
-//config {
-//    // system
-//    file "/etc/nw-dev.toml"
-//    file "/etc/nw-dev.json"
-//
-//    // global
-//    file "~/.config/nw-dev.toml"
-//    file "~/.config/nw-dev.json"
-//
-//    // local
-//    file ".config/nw-dev.toml" findup=#true
-//    file ".config/nw-dev.json" findup=#true
-//    file ".nw-dev.dist.toml" findup=#true
-//    file ".nw-dev.dist.json" findup=#true
-//    file ".nw-dev.toml" findup=#true
-//    file ".nw-dev.json" findup=#true
-//    file ".nw-devrc" findup=#true format="ini"
-//
-//    // e.g.: .nw-dev.dev.toml, .nw-dev.prod.toml
-//    file ".nw-dev.$NW_DEV.toml" findup=#true
-//
-////    default "user" "admin"
-////    default "work_dir" "/tmp"
-////    default "yes" false
-//
-////    alias "user" "username"
-//}
+/*
+ * Resolved environment inspection
+ */
+cmd "projects:list" help="List resolved projects and services in the current environment" {
+    alias "projects:ls"
+    alias "list"
+    flag "--format <format>" help="Output format: table or json" default="table"
+}

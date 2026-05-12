@@ -1,4 +1,5 @@
 ### Project
+/.nw-dev/
 /data/
 /wordpress/
 .env

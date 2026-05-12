@@ -1,0 +1,58 @@
+# AGENTS.md
+
+## Purpose
+- Use this file for operational onboarding to the `nw-dev` repository.
+- Base decisions on the project code and configuration. For specific details, see the files referenced here.
+
+## Project overview
+- This repository maintains the Bash-based `nw-dev` CLI for starting local WordPress development environments with Docker.
+- The main workflow combines `docker compose`, building the `example-org/wordpress-image` image, Nginx, PHP-FPM, MariaDB, and Node.
+- The project uses `mise` to install tools and bootstrap the local environment; `mise.toml` defines `postinstall = "mise run dev:setup"`.
+
+## Where to find things
+- `bin/nw-dev`: CLI entry point; bootstraps `usage`, validates dependencies, and resolves commands.
+- `nw-dev.usage.kdl`: specification of CLI commands and aliases.
+- `commands/`: subcommand implementations (`dev/`, `docker/`, `image/`).
+- `lib/`: shared helpers for dependencies, command resolution, and YAML configuration loading.
+- `configs/defaults.yml`: default environment values.
+- `config-example/nw-dev.yml`: example consuming project configuration.
+- `templates/compose.yaml`: base Compose file used when the target project does not provide one.
+- `docker/`: legacy image Dockerfile, Nginx/PHP configuration, and entry points.
+- `mise-tasks/`: local setup and formatting automation.
+- `.scratch/`: drafts and experiments; do not treat them as authoritative without confirmation.
+
+## Observed conventions
+- `bin/nw-dev`, `mise-tasks/dev/setup.sh`, and `commands/image/clear.sh` use `set -euo pipefail`; preserve that pattern when editing similar executable scripts.
+- Files in `lib/` use loading guards (`__NW_DEV_*_LOADED`) and export reusable functions; follow this pattern when extending libraries.
+- The consuming project configuration is read from `nw-dev.yml|yaml` with `configs/defaults.yml` as fallback; preserve this hierarchy when changing configuration loading.
+- Write documentation and code comments in English.
+- `.editorconfig` is the formatting reference:
+  - general defaults: UTF-8, LF, final newline, four spaces, and a maximum width of 120;
+  - YAML and JSON use two spaces;
+  - Markdown preserves trailing whitespace;
+  - `.scratch/` is excluded from `shfmt` rules.
+
+## Repository validation
+- The observed automated validation focuses on shell formatting.
+- Local hook: `hk.pkl` runs `shfmt` on `**/*.{sh,bash}` at `pre-commit`.
+- CI workflow: `.github/workflows/format.yml` runs `shfmt -w .` when shell scripts or formatting files change.
+- Local task: `mise run format-all` runs `shfmt -w .`.
+- Do not assume a test suite, type checking, or linting beyond what is explicitly configured in the repository.
+
+## Areas requiring care
+- `docker/Dockerfile` and `docker/rootfs/` affect the base image and the entire runtime.
+- `templates/compose.yaml` defines the CLI fallback/base Compose file, and `commands/docker/compose.sh` controls its selection and assembly.
+- `mise.toml`, `mise-tasks/dev/setup.sh`, `hk.pkl`, and `.github/workflows/format.yml` affect bootstrap, hooks, and local/CI automation.
+- `commands/image/clear.sh` is destructive and removes Docker images; retain the existing interactive confirmation.
+- Avoid reading or exposing actual `.env`, `.secrets`, and `docker/nginx/ssl/` contents unless explicitly needed.
+
+## Authoritative sources
+- CLI workflow and commands: `nw-dev.usage.kdl` and `bin/nw-dev`.
+- Local setup and hooks: `mise.toml`, `mise-tasks/dev/setup.sh`, and `hk.pkl`.
+- Formatting conventions: `.editorconfig` and `.github/workflows/format.yml`.
+- Defaults and configuration structure: `configs/defaults.yml` and `config-example/nw-dev.yml`.
+- Runtime stack: `templates/compose.yaml`, `commands/docker/compose.sh`, and `docker/Dockerfile`.
+
+## Maintaining this file
+- Update this file only with recurring, stable conventions found in the repository code or configuration.
+- Move uncommon details or specific workflows to auxiliary documentation only when doing so reduces noise in the root file.

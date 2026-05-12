@@ -120,16 +120,6 @@ RUN install -d -m 1777 \
 # Clear the apt cache
     && rm -rf /var/lib/apt/lists/*
 
-# Install the example CLI globally
-RUN --mount=type=secret,id=composer_auth,env=COMPOSER_AUTH,required=true \
-    composer global config repositories.example-org-example-cli vcs https://github.com/example-org/example-cli.git \
-    && composer global require --no-interaction --no-progress --prefer-dist example-org/example-cli \
-    && composer clear-cache \
-# Remove any global Composer authentication and configuration files
-    && rm -f "$COMPOSER_HOME/auth.json" \
-    && rm -f "$COMPOSER_HOME/config.json" \
-    && rm -rf "$COMPOSER_CACHE_DIR"/*
-
 # Copy the image files
 COPY rootfs /
 COPY php/fpm/normal.conf /usr/local/etc/php-fpm.d/www.conf
@@ -142,7 +132,7 @@ RUN chmod +x /usr/local/bin/legacy-runtime-entrypoint.sh \
     && mkdir -p /var/www/html \
     && chown -R www-data:www-data /var/www
 
-#VOLUME ["/var/www/html"]
+VOLUME ["/var/www/html"]
 ENTRYPOINT ["/bin/bash", "/usr/local/bin/legacy-runtime-entrypoint.sh"]
 CMD ["php-fpm"]
 WORKDIR /var/www/html

@@ -1,24 +1,42 @@
-image:
+project:
+  kind: theme
+  slug: araguaia
+
+runtime:
   php_version: 8.2
   php_fpm_template: normal
   node_version: 22
   include_sqlsrv: false
 
 webserver:
-  port: 80
-  port_ssl: 443
+  hostname: localhost
+  port: 8080
+  port_ssl: 8443
 
 mariadb:
   version: 10.11
   port: 3306
 
 path_mappings:
-  wordpress_root_dir: "./data/wordpress"
-  uploads_dir: "./data/uploads"
-  themes_mappings:
-    araguaia: "."
-  plugins_mappings:
-    example-plugin: "<path-to>/example-plugin"
-  packages_mappings:
-    example-cli: "<path-to>/example-cli"
-  mariadb_data_dir: "./data/mariadb"
+  wordpress_root_dir: ./.nw-dev/wordpress
+  uploads_dir: ./.nw-dev/uploads
+  mariadb_data_dir: ./.nw-dev/mariadb
+
+  plugins:
+    example-plugin:
+      path: <path-to>/example-plugin
+      dev:
+        import: auto
+
+  packages:
+    design-system:
+      path: <path-to>/design-system
+      dev:
+        import: auto
+
+dev:
+  services:
+    - name: watch
+      command: yarn watch
+      working_dir: .
+      autostart: true

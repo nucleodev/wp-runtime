@@ -1,6 +1,6 @@
 # Template for development and testing
 server {
-    listen      ${SERVER_PORT_SSL} default_server ssl http2;
+    listen      ${SERVER_PORT_SSL} default_server ssl;
     server_name ${SERVER_HOST};
     access_log  /var/log/nginx/${SERVER_HOST}.access.log main_ext;
     error_log   /var/log/nginx/${SERVER_HOST}.error.log warn;
