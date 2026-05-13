@@ -8,6 +8,12 @@ author "NúcleoGov"
 
 flag "-v --version" help="Show the application version"
 
+cmd "completion" help="Generate a completion script for the current shell" {
+    arg "<shell>" help="Shell for which to generate the completion script (bash, zsh, fish)" {
+        choices "bash" "zsh" "fish"
+    }
+}
+
 /*
  * Image build commands
  */
@@ -35,6 +41,11 @@ cmd "docker:compose" help="Run docker compose in the project context" {
     alias "docker-compose"
     alias "compose"
     arg "[compose-args]" var=#true help="Arguments for \"docker compose\""
+}
+
+cmd "docker:dip" help="Run dip in the project context" {
+    alias "dip"
+    arg "[dip-args]" var=#true help="Arguments for \"dip\""
 }
 
 /*

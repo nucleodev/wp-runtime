@@ -17,6 +17,7 @@
 - `configs/defaults.yml`: default environment values.
 - `config-example/wp-runtime.yml`: example consuming project configuration.
 - `templates/compose.yaml`: base Compose file used when the target project does not provide one.
+- `templates/dip.yml` defines the base Dip interactions; the actual Compose file for `wpr docker:dip` must still be resolved by `commands/docker/compose.sh` to avoid drift from the active stack.
 - `docker/`: Dockerfile for the `wp-runtime` image, Nginx/PHP configuration, and entry points.
 - `mise-tasks/`: local setup and formatting automation.
 - `.scratch/`: drafts and experiments; do not treat them as authoritative without confirmation.

@@ -63,8 +63,43 @@ wpr docker:compose ps
 wpr docker:compose config
 ```
 
+### Use Dip in the project context
+
+```bash
+wpr docker:dip up
+wpr docker:dip php -v
+wpr docker:dip wp plugin list
+```
+
+The command uses the Compose configuration resolved by `wpr`, so a consuming project does not need its own `dip.yml` for the default case.
+
 ### Build the base image
 
 ```bash
 wpr image:build
+```
+
+# Autocomplete
+
+## Bash
+
+```bash
+mkdir -p ~/.bash_completions
+wpr completion bash > ~/.bash_completions/wpr.bash
+echo 'source ~/.bash_completions/wpr.bash' >> ~/.bashrc
+```
+
+## ZSH
+
+```bash
+mkdir -p ~/.zsh_completions
+wpr completion zsh > ~/.zsh_completions/_wpr
+echo 'source ~/.zsh_completions/_wpr' >> ~/.zshrc
+```
+
+## Fish
+
+```bash
+mkdir -p ~/.config/fish/completions
+wpr completion fish > ~/.config/fish/completions/wpr.fish
 ```

@@ -9,6 +9,8 @@ jq = "1.7"
 yq = "4"
 hk = "1.38.0"
 pkl = "0.31.0"
+ruby = "4.0.2"
+"gem:dip" = "8.2.5"
 
 [env]
 _.file = [".env.development", ".env"]
