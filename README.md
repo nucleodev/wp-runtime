@@ -6,6 +6,37 @@ A CLI for starting local WordPress development environments with Docker from a `
 
 For development setup, local validation, and testing the package before publication, see [CONTRIBUTING.md](./CONTRIBUTING.md).
 
+## Installation
+
+```bash
+MISE_GITHUB_TOKEN="<token>" mise use -g github:nucleodev/wp-runtime@latest
+```
+
+# Configurar Autocomplete
+
+## Bash
+
+```bash
+mkdir -p ~/.bash_completions
+wpr completion bash > ~/.bash_completions/wpr.bash
+echo 'source ~/.bash_completions/wpr.bash' >> ~/.bashrc
+```
+
+## ZSH
+
+```bash
+mkdir -p ~/.zsh_completions
+wpr completion zsh > ~/.zsh_completions/_wpr
+echo 'source ~/.zsh_completions/_wpr' >> ~/.zshrc
+```
+
+## Fish
+
+```bash
+mkdir -p ~/.config/fish/completions
+wpr completion fish > ~/.config/fish/completions/wpr.fish
+```
+
 ## Configuration model
 
 - the active project is the directory where `wpr` is run;
@@ -228,29 +259,4 @@ The command uses the Compose configuration resolved by `wpr`, so a consuming pro
 
 ```bash
 wpr image:build
-```
-
-# Autocomplete
-
-## Bash
-
-```bash
-mkdir -p ~/.bash_completions
-wpr completion bash > ~/.bash_completions/wpr.bash
-echo 'source ~/.bash_completions/wpr.bash' >> ~/.bashrc
-```
-
-## ZSH
-
-```bash
-mkdir -p ~/.zsh_completions
-wpr completion zsh > ~/.zsh_completions/_wpr
-echo 'source ~/.zsh_completions/_wpr' >> ~/.zshrc
-```
-
-## Fish
-
-```bash
-mkdir -p ~/.config/fish/completions
-wpr completion fish > ~/.config/fish/completions/wpr.fish
 ```
