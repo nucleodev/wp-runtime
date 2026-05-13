@@ -39,3 +39,18 @@ dev:
       command: yarn watch
       working_dir: .
       autostart: true
+
+# Example untracked local override (wp-runtime.override.yml):
+#
+# webserver:
+#   port: 8081
+#
+# path_mappings:
+#   uploads_dir: ./.wp-runtime/uploads
+#
+# dev:
+#   services:
+#     - name: watch
+#       command: yarn watch:local
+#       working_dir: .
+#       autostart: true

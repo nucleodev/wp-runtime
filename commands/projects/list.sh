@@ -26,7 +26,7 @@ jq -r '
         end;
 
     [
-        ["ROLE", "NAME", "TYPE", "HOST PATH", "CONTAINER PATH", "CONFIG", "DEV SOURCE", "SERVICES"],
+        ["ROLE", "NAME", "TYPE", "HOST PATH", "CONTAINER PATH", "CONFIG", "OVERRIDE", "DEV SOURCE", "SERVICES"],
         (
             [ .active_project ] + .mapped_projects
             | map([
@@ -36,6 +36,7 @@ jq -r '
                 .host_path,
                 .container_path,
                 (if .has_wp_runtime_yml then "yes" else "no" end),
+                (if .has_wp_runtime_override_yml then "yes" else "no" end),
                 .dev_source,
                 services_label
             ])

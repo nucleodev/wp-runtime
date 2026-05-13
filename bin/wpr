@@ -127,12 +127,8 @@ _WPR_PROJECT_ROOT="$(get_wpr_project_root "$PWD")"
 export _WPR_PROJECT_ROOT
 
 if [[ -z "${_WPR_CONFIG_FILE:-}" ]]; then
-    if [[ -n "$_WPR_PROJECT_ROOT" ]] && [[ -f "$_WPR_PROJECT_ROOT/wp-runtime.yml" || -f "$_WPR_PROJECT_ROOT/wp-runtime.yaml" ]]; then
-        if [[ -f "$_WPR_PROJECT_ROOT/wp-runtime.yml" ]]; then
-            _WPR_CONFIG_FILE="$_WPR_PROJECT_ROOT/wp-runtime.yml"
-        else
-            _WPR_CONFIG_FILE="$_WPR_PROJECT_ROOT/wp-runtime.yaml"
-        fi
+    if [[ -n "$_WPR_PROJECT_ROOT" ]]; then
+        _WPR_CONFIG_FILE="$(get_wpr_config_path_for_root "$_WPR_PROJECT_ROOT" || true)"
     else
         _WPR_CONFIG_FILE=""
     fi
@@ -140,7 +136,17 @@ if [[ -z "${_WPR_CONFIG_FILE:-}" ]]; then
     export _WPR_CONFIG_FILE
 fi
 
-_WPR_PROJECT_NAME="${_WPR_PROJECT_NAME:-$(get_wpr_project_name "$_WPR_CONFIG_FILE" "$(basename -- "$_WPR_PROJECT_ROOT")")}"
+if [[ -z "${_WPR_CONFIG_OVERRIDE_FILE+x}" ]]; then
+    if [[ -n "$_WPR_PROJECT_ROOT" ]]; then
+        _WPR_CONFIG_OVERRIDE_FILE="$(get_wpr_override_config_path_for_root "$_WPR_PROJECT_ROOT" || true)"
+    else
+        _WPR_CONFIG_OVERRIDE_FILE=""
+    fi
+
+    export _WPR_CONFIG_OVERRIDE_FILE
+fi
+
+_WPR_PROJECT_NAME="${_WPR_PROJECT_NAME:-$(get_wpr_project_name "$_WPR_CONFIG_FILE" "${_WPR_CONFIG_OVERRIDE_FILE:-}" "$(basename -- "$_WPR_PROJECT_ROOT")")}"
 export _WPR_PROJECT_NAME
 
 # System information

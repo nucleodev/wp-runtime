@@ -62,10 +62,10 @@ load_wpr_runtime_env() {
         return 2
     fi
 
-    php_version="$(read_wpr_value '.runtime.php_version' "$config_file" "$defaults_file")"
-    php_fpm_template="$(read_wpr_value '.runtime.php_fpm_template' "$config_file" "$defaults_file")"
-    node_version="$(read_wpr_value '.runtime.node_version' "$config_file" "$defaults_file")"
-    include_sqlsrv="$(read_wpr_value '.runtime.include_sqlsrv' "$config_file" "$defaults_file" 'false')"
+    php_version="$(read_wpr_merged_value '.runtime.php_version' "$config_file" "${_WPR_CONFIG_OVERRIDE_FILE:-}" "$defaults_file")"
+    php_fpm_template="$(read_wpr_merged_value '.runtime.php_fpm_template' "$config_file" "${_WPR_CONFIG_OVERRIDE_FILE:-}" "$defaults_file")"
+    node_version="$(read_wpr_merged_value '.runtime.node_version' "$config_file" "${_WPR_CONFIG_OVERRIDE_FILE:-}" "$defaults_file")"
+    include_sqlsrv="$(read_wpr_merged_value '.runtime.include_sqlsrv' "$config_file" "${_WPR_CONFIG_OVERRIDE_FILE:-}" "$defaults_file" 'false')"
 
     export WPR_RUNTIME__PHP_VERSION="$php_version"
     export WPR_RUNTIME__PHP_FPM_TEMPLATE="$php_fpm_template"

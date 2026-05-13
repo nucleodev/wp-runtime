@@ -87,7 +87,6 @@ jobs:
       # Notify the status of draft release creation
       - name: Rocket.Chat Notification
         uses: RocketChat/Rocket.Chat.GitHub.Action.Notification@master
-        #if: ${{ always() && env.ROCKETCHAT_WEBHOOK != '' }}
         if: ${{ failure() && env.ROCKETCHAT_WEBHOOK != '' }}
         with:
           type: ${{ job.status }}

@@ -1,5 +1,7 @@
 ### Project
 /.wp-runtime/
+/**/wp-runtime.override.yml
+/**/wp-runtime.override.yaml
 /data/
 /wordpress/
 .env

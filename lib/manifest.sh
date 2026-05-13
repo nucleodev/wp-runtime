@@ -19,6 +19,23 @@ get_wpr_config_path_for_root() {
 }
 export -f get_wpr_config_path_for_root
 
+get_wpr_override_config_path_for_root() {
+    local project_root="${1:-}"
+
+    if [[ -z "$project_root" ]]; then
+        return 1
+    elif [[ -f "$project_root/wp-runtime.override.yml" ]]; then
+        printf '%s\n' "$project_root/wp-runtime.override.yml"
+        return 0
+    elif [[ -f "$project_root/wp-runtime.override.yaml" ]]; then
+        printf '%s\n' "$project_root/wp-runtime.override.yaml"
+        return 0
+    fi
+
+    return 1
+}
+export -f get_wpr_override_config_path_for_root
+
 resolve_wpr_path() {
     local base_dir="${1:-}"
     local target_path="${2:-}"
@@ -96,6 +113,7 @@ build_wpr_model_file() {
     write_wpr_manifest \
         "$_WPR_PROJECT_ROOT" \
         "$_WPR_CONFIG_FILE" \
+        "${_WPR_CONFIG_OVERRIDE_FILE:-}" \
         "$_WPR_DEFAULT_CONFIG_FILE" \
         "$output_file"
 }
@@ -157,13 +175,93 @@ read_wpr_json() {
 }
 export -f read_wpr_json
 
+read_wpr_merged_json() {
+    local yaml_path="${1:-}"
+    local config_file="${2:-}"
+    local override_file="${3:-}"
+    local defaults_file="${4:-}"
+    local fallback_json="${5:-null}"
+    local json_value="null"
+
+    if [[ -z "$yaml_path" || -z "$config_file" ]]; then
+        echo "Uso: read_wpr_merged_json <caminho_yml> <arquivo_configuracao> [arquivo_override] [arquivo_defaults] [fallback_json]" >&2
+        return 2
+    fi
+
+    if [[ -f "$config_file" && -f "$override_file" ]]; then
+        json_value="$(yq eval-all -o=json "select(fileIndex == 0) * select(fileIndex == 1) | $yaml_path // null" "$config_file" "$override_file")"
+    elif [[ -f "$config_file" ]]; then
+        json_value="$(yq -o=json "$yaml_path // null" "$config_file")"
+    fi
+
+    if [[ "$json_value" == "null" ]] && [[ -n "$defaults_file" && -f "$defaults_file" ]]; then
+        json_value="$(yq -o=json "$yaml_path // null" "$defaults_file")"
+    fi
+
+    if [[ "$json_value" == "null" ]]; then
+        json_value="$fallback_json"
+    fi
+
+    printf '%s\n' "$json_value"
+}
+export -f read_wpr_merged_json
+
+read_wpr_merged_value() {
+    local yaml_path="${1:-}"
+    local config_file="${2:-}"
+    local override_file="${3:-}"
+    local defaults_file="${4:-}"
+    local fallback="${5-}"
+    local value="__WPR_NULL__"
+
+    if [[ -z "$yaml_path" || -z "$config_file" ]]; then
+        echo "Uso: read_wpr_merged_value <caminho_yml> <arquivo_configuracao> [arquivo_override] [arquivo_defaults] [fallback]" >&2
+        return 2
+    fi
+
+    if [[ -f "$config_file" && -f "$override_file" ]]; then
+        value="$(yq eval-all -r "select(fileIndex == 0) * select(fileIndex == 1) | $yaml_path // \"__WPR_NULL__\"" "$config_file" "$override_file")"
+    elif [[ -f "$config_file" ]]; then
+        value="$(yq -r "$yaml_path // \"__WPR_NULL__\"" "$config_file")"
+    fi
+
+    if [[ "$value" == "__WPR_NULL__" ]] && [[ -n "$defaults_file" && -f "$defaults_file" ]]; then
+        value="$(yq -r "$yaml_path // \"__WPR_NULL__\"" "$defaults_file")"
+    fi
+
+    if [[ "$value" == "__WPR_NULL__" ]]; then
+        value="$fallback"
+    fi
+
+    printf '%s\n' "$value"
+}
+export -f read_wpr_merged_value
+
+build_wpr_effective_config_json() {
+    local config_file="${1:-}"
+    local override_file="${2:-}"
+
+    if [[ -z "$config_file" ]]; then
+        echo "Uso: build_wpr_effective_config_json <arquivo_configuracao> [arquivo_override]" >&2
+        return 2
+    elif [[ -f "$config_file" && -f "$override_file" ]]; then
+        yq eval-all -o=json 'select(fileIndex == 0) * select(fileIndex == 1)' "$config_file" "$override_file"
+    elif [[ -f "$config_file" ]]; then
+        yq -o=json '.' "$config_file"
+    else
+        printf '{}\n'
+    fi
+}
+export -f build_wpr_effective_config_json
+
 get_wpr_project_name() {
     local config_file="${1:-}"
-    local default_name="${2:-}"
+    local override_file="${2:-}"
+    local default_name="${3:-}"
     local slug=""
 
     if [[ -n "$config_file" && -f "$config_file" ]]; then
-        slug="$(yq -r '.project.slug // ""' "$config_file")"
+        slug="$(read_wpr_merged_value '.project.slug' "$config_file" "$override_file" "" '')"
     fi
 
     if [[ -n "$slug" ]]; then
@@ -243,11 +341,12 @@ resolve_project_services_json() {
     local project_host_path="${4:-}"
     local project_container_path="${5:-}"
     local config_file="${6:-}"
-    local defaults_file="${7:-}"
-    local source_prefix="${8:-active}"
-    local import_mode="${9:-auto}"
-    local detect_enabled="${10:-true}"
-    local detect_priority_json="${11:-[\"dev\",\"watch\",\"start\"]}"
+    local override_file="${7:-}"
+    local defaults_file="${8:-}"
+    local source_prefix="${9:-active}"
+    local import_mode="${10:-auto}"
+    local detect_enabled="${11:-true}"
+    local detect_priority_json="${12:-[\"dev\",\"watch\",\"start\"]}"
     local services_json='[]'
     local dev_command=""
     local package_file
@@ -260,37 +359,37 @@ resolve_project_services_json() {
     fi
 
     if [[ -n "$config_file" && -f "$config_file" ]]; then
-        if [[ "$(yq -r '(.dev.services // []) | length' "$config_file")" -gt 0 ]]; then
-            services_json="$(yq -o=json '.dev.services // []' "$config_file" | jq -c \
-                --arg project_name "$project_name" \
-                --arg project_kind "$project_kind" \
-                --arg project_role "$project_role" \
-                --arg project_host_path "$project_host_path" \
-                --arg project_container_path "$project_container_path" \
-                --arg source "${source_prefix}-config" '
-                map({
-                    project: $project_name,
-                    project_kind: $project_kind,
-                    project_role: $project_role,
-                    project_host_path: $project_host_path,
-                    project_container_path: $project_container_path,
-                    name: (.name // "default"),
-                    command: .command,
-                    relative_working_dir: ((.working_dir // ".") | gsub("^\\./"; "") | if . == "" then "." else . end),
-                    autostart: (.autostart // true),
-                    source: $source
-                })
-                | map(select(.command != null and .command != ""))
-                | map(. + {
-                    working_dir_host: (if .relative_working_dir == "." then .project_host_path else (.project_host_path + "/" + .relative_working_dir) end),
-                    working_dir_container: (if .relative_working_dir == "." then .project_container_path else (.project_container_path + "/" + .relative_working_dir) end)
-                })')"
+        services_json="$(read_wpr_merged_json '.dev.services' "$config_file" "$override_file" "$defaults_file" '[]' | jq -c \
+            --arg project_name "$project_name" \
+            --arg project_kind "$project_kind" \
+            --arg project_role "$project_role" \
+            --arg project_host_path "$project_host_path" \
+            --arg project_container_path "$project_container_path" \
+            --arg source "${source_prefix}-config" '
+            map({
+                project: $project_name,
+                project_kind: $project_kind,
+                project_role: $project_role,
+                project_host_path: $project_host_path,
+                project_container_path: $project_container_path,
+                name: (.name // "default"),
+                command: .command,
+                relative_working_dir: ((.working_dir // ".") | gsub("^\\./"; "") | if . == "" then "." else . end),
+                autostart: (.autostart // true),
+                source: $source
+            })
+            | map(select(.command != null and .command != ""))
+            | map(. + {
+                working_dir_host: (if .relative_working_dir == "." then .project_host_path else (.project_host_path + "/" + .relative_working_dir) end),
+                working_dir_container: (if .relative_working_dir == "." then .project_container_path else (.project_container_path + "/" + .relative_working_dir) end)
+            })')"
 
+        if [[ "$(jq 'length' <<<"$services_json")" -gt 0 ]]; then
             jq -cn --arg source "${source_prefix}-config" --argjson services "$services_json" '{dev_source: $source, services: $services}'
             return 0
         fi
 
-        dev_command="$(yq -r '.dev.command // ""' "$config_file")"
+        dev_command="$(read_wpr_merged_value '.dev.command' "$config_file" "$override_file" "$defaults_file" '')"
         if [[ -n "$dev_command" ]]; then
             services_json="$(jq -cn \
                 --arg project_name "$project_name" \
@@ -375,8 +474,9 @@ export -f resolve_project_services_json
 write_wpr_manifest() {
     local project_root="${1:-}"
     local config_file="${2:-}"
-    local defaults_file="${3:-}"
-    local output_file="${4:-}"
+    local override_file="${3:-}"
+    local defaults_file="${4:-}"
+    local output_file="${5:-}"
     local config_dir
     local project_kind
     local project_slug
@@ -407,14 +507,16 @@ write_wpr_manifest() {
     local mapped_host_path
     local mapped_container_path
     local mapped_config_file
+    local mapped_override_config_file
     local mapped_has_config
+    local mapped_has_override
     local mapped_services_payload
     local mapped_services_json
     local mapped_dev_source
     local mapped_project_json
 
     if [[ -z "$project_root" || -z "$config_file" || -z "$defaults_file" || -z "$output_file" ]]; then
-        echo "Uso: write_wpr_manifest <project_root> <config_file> <defaults_file> <output_file>" >&2
+        echo "Uso: write_wpr_manifest <project_root> <config_file> [override_file] <defaults_file> <output_file>" >&2
         return 2
     elif [[ ! -f "$config_file" ]]; then
         echo "Arquivo de configuração não encontrado: $config_file" >&2
@@ -425,29 +527,29 @@ write_wpr_manifest() {
     fi
 
     config_dir="$(dirname "$config_file")"
-    project_kind="$(yq -r '.project.kind // ""' "$config_file")"
-    project_slug="$(yq -r '.project.slug // ""' "$config_file")"
+    project_kind="$(read_wpr_merged_value '.project.kind' "$config_file" "$override_file" "" '')"
+    project_slug="$(read_wpr_merged_value '.project.slug' "$config_file" "$override_file" "" '')"
 
     if [[ -z "$project_kind" || -z "$project_slug" ]]; then
         echo "As chaves project.kind e project.slug são obrigatórias em $config_file" >&2
         return 1
     fi
 
-    project_name="$(get_wpr_project_name "$config_file" "$project_slug")"
+    project_name="$(get_wpr_project_name "$config_file" "$override_file" "$project_slug")"
     project_container_path="$(get_wpr_container_path "$project_kind" "$project_slug")"
 
-    wordpress_root_dir="$(resolve_wpr_path "$config_dir" "$(read_wpr_value '.path_mappings.wordpress_root_dir' "$config_file" "$defaults_file" './.wp-runtime/wordpress')")"
-    uploads_dir="$(resolve_wpr_path "$config_dir" "$(read_wpr_value '.path_mappings.uploads_dir' "$config_file" "$defaults_file" './.wp-runtime/uploads')")"
-    mariadb_data_dir="$(resolve_wpr_path "$config_dir" "$(read_wpr_value '.path_mappings.mariadb_data_dir' "$config_file" "$defaults_file" './.wp-runtime/mariadb')")"
+    wordpress_root_dir="$(resolve_wpr_path "$config_dir" "$(read_wpr_merged_value '.path_mappings.wordpress_root_dir' "$config_file" "$override_file" "$defaults_file" './.wp-runtime/wordpress')")"
+    uploads_dir="$(resolve_wpr_path "$config_dir" "$(read_wpr_merged_value '.path_mappings.uploads_dir' "$config_file" "$override_file" "$defaults_file" './.wp-runtime/uploads')")"
+    mariadb_data_dir="$(resolve_wpr_path "$config_dir" "$(read_wpr_merged_value '.path_mappings.mariadb_data_dir' "$config_file" "$override_file" "$defaults_file" './.wp-runtime/mariadb')")"
 
-    detect_enabled="$(read_wpr_value '.dev.detect.enabled' "$config_file" "$defaults_file" 'true')"
-    detect_priority_json="$(read_wpr_json '.dev.detect.scripts_priority' "$config_file" "$defaults_file" '["dev","watch","start"]')"
+    detect_enabled="$(read_wpr_merged_value '.dev.detect.enabled' "$config_file" "$override_file" "$defaults_file" 'true')"
+    detect_priority_json="$(read_wpr_merged_json '.dev.detect.scripts_priority' "$config_file" "$override_file" "$defaults_file" '["dev","watch","start"]')"
 
     runtime_json="$(jq -cn \
-        --arg php_version "$(read_wpr_value '.runtime.php_version' "$config_file" "$defaults_file")" \
-        --arg php_fpm_template "$(read_wpr_value '.runtime.php_fpm_template' "$config_file" "$defaults_file")" \
-        --arg node_version "$(read_wpr_value '.runtime.node_version' "$config_file" "$defaults_file")" \
-        --arg include_sqlsrv "$(read_wpr_value '.runtime.include_sqlsrv' "$config_file" "$defaults_file" 'false')" '
+        --arg php_version "$(read_wpr_merged_value '.runtime.php_version' "$config_file" "$override_file" "$defaults_file")" \
+        --arg php_fpm_template "$(read_wpr_merged_value '.runtime.php_fpm_template' "$config_file" "$override_file" "$defaults_file")" \
+        --arg node_version "$(read_wpr_merged_value '.runtime.node_version' "$config_file" "$override_file" "$defaults_file")" \
+        --arg include_sqlsrv "$(read_wpr_merged_value '.runtime.include_sqlsrv' "$config_file" "$override_file" "$defaults_file" 'false')" '
         {
             php_version: $php_version,
             php_fpm_template: $php_fpm_template,
@@ -456,13 +558,13 @@ write_wpr_manifest() {
         }')"
 
     wordpress_json="$(jq -cn \
-        --arg debug "$(read_wpr_value '.wordpress.debug' "$config_file" "$defaults_file" 'true')" \
-        --arg environment_type "$(read_wpr_value '.wordpress.environment_type' "$config_file" "$defaults_file" 'development')" \
-        --arg db_user "$(read_wpr_value '.wordpress.db_user' "$config_file" "$defaults_file")" \
-        --arg db_password "$(read_wpr_value '.wordpress.db_password' "$config_file" "$defaults_file")" \
-        --arg db_name "$(read_wpr_value '.wordpress.db_name' "$config_file" "$defaults_file")" \
-        --arg db_charset "$(read_wpr_value '.wordpress.db_charset' "$config_file" "$defaults_file")" \
-        --arg table_prefix "$(read_wpr_value '.wordpress.table_prefix' "$config_file" "$defaults_file")" '
+        --arg debug "$(read_wpr_merged_value '.wordpress.debug' "$config_file" "$override_file" "$defaults_file" 'true')" \
+        --arg environment_type "$(read_wpr_merged_value '.wordpress.environment_type' "$config_file" "$override_file" "$defaults_file" 'development')" \
+        --arg db_user "$(read_wpr_merged_value '.wordpress.db_user' "$config_file" "$override_file" "$defaults_file")" \
+        --arg db_password "$(read_wpr_merged_value '.wordpress.db_password' "$config_file" "$override_file" "$defaults_file")" \
+        --arg db_name "$(read_wpr_merged_value '.wordpress.db_name' "$config_file" "$override_file" "$defaults_file")" \
+        --arg db_charset "$(read_wpr_merged_value '.wordpress.db_charset' "$config_file" "$override_file" "$defaults_file")" \
+        --arg table_prefix "$(read_wpr_merged_value '.wordpress.table_prefix' "$config_file" "$override_file" "$defaults_file")" '
         {
             debug: ($debug | test("^(true|yes|y|sim|si|s|1|ok|on)$"; "i")),
             environment_type: $environment_type,
@@ -474,9 +576,9 @@ write_wpr_manifest() {
         }')"
 
     webserver_json="$(jq -cn \
-        --arg hostname "$(read_wpr_value '.webserver.hostname' "$config_file" "$defaults_file" 'localhost')" \
-        --arg port "$(read_wpr_value '.webserver.port' "$config_file" "$defaults_file")" \
-        --arg port_ssl "$(read_wpr_value '.webserver.port_ssl' "$config_file" "$defaults_file")" '
+        --arg hostname "$(read_wpr_merged_value '.webserver.hostname' "$config_file" "$override_file" "$defaults_file" 'localhost')" \
+        --arg port "$(read_wpr_merged_value '.webserver.port' "$config_file" "$override_file" "$defaults_file")" \
+        --arg port_ssl "$(read_wpr_merged_value '.webserver.port_ssl' "$config_file" "$override_file" "$defaults_file")" '
         {
             hostname: $hostname,
             port: ($port | tonumber),
@@ -484,9 +586,9 @@ write_wpr_manifest() {
         }')"
 
     mariadb_json="$(jq -cn \
-        --arg version "$(read_wpr_value '.mariadb.version' "$config_file" "$defaults_file")" \
-        --arg port "$(read_wpr_value '.mariadb.port' "$config_file" "$defaults_file")" \
-        --arg root_password "$(read_wpr_value '.mariadb.root_password' "$config_file" "$defaults_file")" '
+        --arg version "$(read_wpr_merged_value '.mariadb.version' "$config_file" "$override_file" "$defaults_file")" \
+        --arg port "$(read_wpr_merged_value '.mariadb.port' "$config_file" "$override_file" "$defaults_file")" \
+        --arg root_password "$(read_wpr_merged_value '.mariadb.root_password' "$config_file" "$override_file" "$defaults_file")" '
         {
             version: $version,
             port: ($port | tonumber),
@@ -500,6 +602,7 @@ write_wpr_manifest() {
         "$project_root" \
         "$project_container_path" \
         "$config_file" \
+        "$override_file" \
         "$defaults_file" \
         "active" \
         "auto" \
@@ -515,7 +618,9 @@ write_wpr_manifest() {
         --arg host_path "$project_root" \
         --arg container_path "$project_container_path" \
         --arg config_file "$config_file" \
+        --arg override_config_file "$override_file" \
         --arg dev_source "$(jq -r '.dev_source' <<<"$active_services_payload")" \
+        --argjson has_wp_runtime_override_yml "$(if [[ -n "$override_file" ]]; then printf 'true'; else printf 'false'; fi)" \
         --argjson services "$active_services_json" '
         {
             role: $role,
@@ -525,7 +630,9 @@ write_wpr_manifest() {
             host_path: $host_path,
             container_path: $container_path,
             config_file: $config_file,
+            override_config_file: (if $override_config_file == "" then null else $override_config_file end),
             has_wp_runtime_yml: true,
+            has_wp_runtime_override_yml: $has_wp_runtime_override_yml,
             dev_source: $dev_source,
             services: $services
         }')"
@@ -535,83 +642,92 @@ write_wpr_manifest() {
 
     jq -c '.[]' <<<"$active_services_json" >"$services_file"
 
-    for mapping_kind in themes plugins packages; do
-        mapping_file="$(mktemp)"
+    mapping_file="$(mktemp)"
+    read_wpr_merged_json '.path_mappings' "$config_file" "$override_file" "$defaults_file" '{}' | jq -r '
+        . as $pathMappings
+        | ["themes", "plugins", "packages"][] as $mappingKind
+        | ($pathMappings[$mappingKind] // {})
+        | to_entries[]?
+        | [
+            $mappingKind,
+            .key,
+            ((.value.path // .value) | tostring),
+            ((.value.dev.import // "auto") | tostring)
+          ]
+        | @tsv
+    ' >"$mapping_file"
 
-        yq -r "
-            .path_mappings.${mapping_kind} // {}
-            | to_entries[]?
-            | [
-                .key,
-                ((.value.path // .value) | tostring),
-                ((.value.dev.import // \"auto\") | tostring)
-              ]
-            | @tsv
-        " "$config_file" >"$mapping_file"
+    while IFS=$'\t' read -r mapping_kind mapping_name mapping_path mapping_import_mode; do
+        [[ -z "$mapping_kind" || -z "$mapping_name" || -z "$mapping_path" ]] && continue
 
-        while IFS=$'\t' read -r mapping_name mapping_path mapping_import_mode; do
-            [[ -z "$mapping_name" || -z "$mapping_path" ]] && continue
+        case "$mapping_kind" in
+            themes) mapped_kind="theme" ;;
+            plugins) mapped_kind="plugin" ;;
+            packages) mapped_kind="package" ;;
+        esac
 
-            case "$mapping_kind" in
-                themes) mapped_kind="theme" ;;
-                plugins) mapped_kind="plugin" ;;
-                packages) mapped_kind="package" ;;
-            esac
+        mapped_host_path="$(resolve_wpr_path "$config_dir" "$mapping_path")"
+        mapped_container_path="$(get_wpr_container_path "$mapped_kind" "$mapping_name")"
+        mapped_config_file="$(get_wpr_config_path_for_root "$mapped_host_path" || true)"
+        mapped_override_config_file="$(get_wpr_override_config_path_for_root "$mapped_host_path" || true)"
+        mapped_has_config=false
+        mapped_has_override=false
 
-            mapped_host_path="$(resolve_wpr_path "$config_dir" "$mapping_path")"
-            mapped_container_path="$(get_wpr_container_path "$mapped_kind" "$mapping_name")"
-            mapped_config_file="$(get_wpr_config_path_for_root "$mapped_host_path" || true)"
-            mapped_has_config=false
+        if [[ -n "$mapped_config_file" ]]; then
+            mapped_has_config=true
+        fi
 
-            if [[ -n "$mapped_config_file" ]]; then
-                mapped_has_config=true
-            fi
+        if [[ -n "$mapped_override_config_file" ]]; then
+            mapped_has_override=true
+        fi
 
-            mapped_services_payload="$(resolve_project_services_json \
-                "$mapping_name" \
-                "$mapped_kind" \
-                "mapped" \
-                "$mapped_host_path" \
-                "$mapped_container_path" \
-                "$mapped_config_file" \
-                "$defaults_file" \
-                "mapped" \
-                "$mapping_import_mode" \
-                "$detect_enabled" \
-                "$detect_priority_json")"
-            mapped_services_json="$(jq -c '.services' <<<"$mapped_services_payload")"
-            mapped_dev_source="$(jq -r '.dev_source' <<<"$mapped_services_payload")"
+        mapped_services_payload="$(resolve_project_services_json \
+            "$mapping_name" \
+            "$mapped_kind" \
+            "mapped" \
+            "$mapped_host_path" \
+            "$mapped_container_path" \
+            "$mapped_config_file" \
+            "$mapped_override_config_file" \
+            "$defaults_file" \
+            "mapped" \
+            "$mapping_import_mode" \
+            "$detect_enabled" \
+            "$detect_priority_json")"
+        mapped_services_json="$(jq -c '.services' <<<"$mapped_services_payload")"
+        mapped_dev_source="$(jq -r '.dev_source' <<<"$mapped_services_payload")"
 
-            mapped_project_json="$(jq -cn \
-                --arg role "mapped" \
-                --arg name "$mapping_name" \
-                --arg kind "$mapped_kind" \
-                --arg slug "$mapping_name" \
-                --arg host_path "$mapped_host_path" \
-                --arg container_path "$mapped_container_path" \
-                --arg config_file "$mapped_config_file" \
-                --argjson has_wp_runtime_yml "$mapped_has_config" \
-                --arg dev_source "$mapped_dev_source" \
-                --argjson services "$mapped_services_json" '
-                {
-                    role: $role,
-                    name: $name,
-                    kind: $kind,
-                    slug: $slug,
-                    host_path: $host_path,
-                    container_path: $container_path,
-                    config_file: ($config_file | select(. != "")),
-                    has_wp_runtime_yml: $has_wp_runtime_yml,
-                    dev_source: $dev_source,
-                    services: $services
-                }')"
+        mapped_project_json="$(jq -cn \
+            --arg role "mapped" \
+            --arg name "$mapping_name" \
+            --arg kind "$mapped_kind" \
+            --arg slug "$mapping_name" \
+            --arg host_path "$mapped_host_path" \
+            --arg container_path "$mapped_container_path" \
+            --arg config_file "$mapped_config_file" \
+            --arg override_config_file "$mapped_override_config_file" \
+            --argjson has_wp_runtime_yml "$mapped_has_config" \
+            --argjson has_wp_runtime_override_yml "$mapped_has_override" \
+            --arg dev_source "$mapped_dev_source" \
+            --argjson services "$mapped_services_json" '
+            {
+                role: $role,
+                name: $name,
+                kind: $kind,
+                slug: $slug,
+                host_path: $host_path,
+                container_path: $container_path,
+                config_file: (if $config_file == "" then null else $config_file end),
+                override_config_file: (if $override_config_file == "" then null else $override_config_file end),
+                has_wp_runtime_yml: $has_wp_runtime_yml,
+                has_wp_runtime_override_yml: $has_wp_runtime_override_yml,
+                dev_source: $dev_source,
+                services: $services
+            }')"
 
-            printf '%s\n' "$mapped_project_json" >>"$mapped_projects_file"
-            jq -c '.[]' <<<"$mapped_services_json" >>"$services_file"
-        done <"$mapping_file"
-
-        rm -f "$mapping_file"
-    done
+        printf '%s\n' "$mapped_project_json" >>"$mapped_projects_file"
+        jq -c '.[]' <<<"$mapped_services_json" >>"$services_file"
+    done <"$mapping_file"
 
     mapped_projects_json="$(jq -s '.' "$mapped_projects_file")"
     all_services_json="$(jq -s '.' "$services_file")"
@@ -622,6 +738,7 @@ write_wpr_manifest() {
         --arg generated_at "$(date -Iseconds)" \
         --arg project_root "$project_root" \
         --arg config_file "$config_file" \
+        --arg override_config_file "$override_file" \
         --arg wordpress_root_dir "$wordpress_root_dir" \
         --arg uploads_dir "$uploads_dir" \
         --arg mariadb_data_dir "$mariadb_data_dir" \
@@ -631,12 +748,15 @@ write_wpr_manifest() {
         --argjson mariadb "$mariadb_json" \
         --argjson active_project "$active_project_json" \
         --argjson mapped_projects "$mapped_projects_json" \
-        --argjson services "$all_services_json" '
+        --argjson services "$all_services_json" \
+        --argjson has_wp_runtime_override_yml "$(if [[ -n "$override_file" ]]; then printf 'true'; else printf 'false'; fi)" '
         {
             manifest_version: 1,
             generated_at: $generated_at,
             project_root: $project_root,
             config_file: $config_file,
+            override_config_file: (if $override_config_file == "" then null else $override_config_file end),
+            has_wp_runtime_override_yml: $has_wp_runtime_override_yml,
             runtime: $runtime,
             wordpress: $wordpress,
             webserver: $webserver,
@@ -652,6 +772,6 @@ write_wpr_manifest() {
         }
     ' >"$output_file"
 
-    rm -f "$mapped_projects_file" "$services_file"
+    rm -f "$mapped_projects_file" "$services_file" "$mapping_file"
 }
 export -f write_wpr_manifest

@@ -1,14 +1,22 @@
 # wp-runtime
 
-A CLI for starting local WordPress development environments with Docker from `wp-runtime.yml`.
+A CLI for starting local WordPress development environments with Docker from a `wp-runtime.yml` file, optionally overridden by `wp-runtime.override.yml|yaml`.
+
+## Local development
+
+For development setup, local validation, and testing the package before publication, see [CONTRIBUTING.md](./CONTRIBUTING.md).
 
 ## Configuration model
 
 - the active project is the directory where `wpr` is run;
-- the active project’s `wp-runtime.yml` is the environment’s sole authority;
+- the active project’s `wp-runtime.yml` is the primary tracked environment file;
+- `wp-runtime.override.yml|yaml` is optional and allows local overrides without changing the tracked file;
+- the override is recursively merged into the main file;
+- arrays in the override replace the entire main array;
 - the active project is implicitly mounted according to `project.kind` and `project.slug`;
 - `path_mappings` adds only other projects to the current environment;
 - mapped projects only contribute `dev.command` or `dev.services`;
+- mapped projects can also use `wp-runtime.override.yml|yaml` in the sections consumed by the runtime;
 - `path_mappings` in mapped projects are ignored.
 
 ## Example
@@ -22,6 +30,16 @@ The recommended convention is to keep generated directories under `.wp-runtime/`
 - `.wp-runtime/wordpress`
 - `.wp-runtime/uploads`
 - `.wp-runtime/mariadb`
+
+## Override local
+
+Use `wp-runtime.override.yml|yaml` for local development adjustments, such as:
+
+- web server ports and hostname;
+- caminhos locais em `path_mappings`;
+- `dev.command` ou `dev.services` locais.
+
+This file is ignored by Git by default.
 
 ## Main commands
 
@@ -49,10 +67,4 @@ wpr docker:compose config
 
 ```bash
 wpr image:build
-```
-
-## Atalho global
-
-```bash
-ln -s "$(pwd)/bin/wpr" "${HOME:-/home/$USER}/bin/wpr"
 ```
