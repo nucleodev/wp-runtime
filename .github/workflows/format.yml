@@ -2,6 +2,8 @@ name: Format Code
 
 on:
   push:
+    branches-ignore:
+      - main
     paths:
       - '**/*.sh'
       - '.editorconfig'
