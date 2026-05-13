@@ -26,8 +26,8 @@ services:
       NODE_AUTH_TOKEN: "${GITHUB_TOKEN:-}"
       COMPOSER_AUTH: "{\"github-oauth\":{\"github.com\":\"${GITHUB_TOKEN:-}\"}}"
     volumes:
-      - "$_WPR_DIR/docker/php/fpm/${WPR_RUNTIME__PHP_FPM_TEMPLATE:-normal}.conf:/usr/local/etc/php-fpm.d/www.conf"
-      - "$_WPR_DIR/docker/php/custom.ini:/usr/local/etc/php/conf.d/custom.ini"
+      - "$_WPR_DIR/docker/php/fpm/${WPR_RUNTIME__PHP_FPM_TEMPLATE:-normal}.conf:/usr/local/etc/php-fpm.d/www.conf:ro"
+      - "$_WPR_DIR/docker/php/custom.ini:/usr/local/etc/php/conf.d/custom.ini:ro"
     entrypoint: ["/bin/bash", "/usr/local/bin/wp-runtime-entrypoint.sh"]
     command: ["php-fpm"]
     networks:
@@ -46,12 +46,13 @@ services:
       SERVER_PORT: "${WPR_WEBSERVER__PORT:-8080}"
       SERVER_PORT_SSL: "${WPR_WEBSERVER__PORT_SSL:-8443}"
     volumes:
-      - "$_WPR_DIR/docker/nginx/nginx.conf:/etc/nginx/nginx.conf"
-      - "$_WPR_DIR/docker/nginx/fastcgi_params:/etc/nginx/fastcgi_params"
-      - "$_WPR_DIR/docker/nginx/conf.d:/etc/nginx/conf.d"
-      - "$_WPR_DIR/docker/nginx/snippets:/etc/nginx/snippets"
+      - "$_WPR_DIR/docker/nginx/nginx.conf:/etc/nginx/nginx.conf:ro"
+      - "$_WPR_DIR/docker/nginx/fastcgi_params:/etc/nginx/fastcgi_params:ro"
+      - "$_WPR_DIR/docker/nginx/conf.d:/etc/nginx/conf.d:ro"
+      - "$_WPR_DIR/docker/nginx/sites-enabled/.gitkeep:/etc/nginx/sites-enabled/.gitkeep:ro"
+      - "$_WPR_DIR/docker/nginx/snippets:/etc/nginx/snippets:ro"
       - "$WPR_SSL_DIR:/etc/nginx/ssl"
-      - "$_WPR_DIR/docker/nginx/templates/default.conf.template:/etc/nginx/templates/default.conf.template"
+      - "$_WPR_DIR/docker/nginx/templates/default.conf.template:/etc/nginx/templates/default.conf.template:ro"
     ports:
       - "${WPR_WEBSERVER__PORT:-8080}:${WPR_WEBSERVER__PORT:-8080}"
       - "${WPR_WEBSERVER__PORT_SSL:-8443}:${WPR_WEBSERVER__PORT_SSL:-8443}"

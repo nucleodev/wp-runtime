@@ -12,6 +12,12 @@ For development setup, local validation, and testing the package before publicat
 mise use -g github:nucleodev/wp-runtime@latest
 ```
 
+## Updating
+
+```bash
+mise upgrade github:nucleodev/wp-runtime@latest
+```
+
 # Configurar Autocomplete
 
 ## Bash
