@@ -11,8 +11,6 @@
 /commands -export-ignore
 /commands/** -export-ignore
 /CONTRIBUTING.md -export-ignore
-/configs-example -export-ignore
-/configs-example/** -export-ignore
 /configs -export-ignore
 /configs/** -export-ignore
 /docker -export-ignore

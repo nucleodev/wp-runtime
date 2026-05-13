@@ -6,7 +6,7 @@ on:
     branches:
       - main
 
-# Global settings
+# Global values
 env:
   ROCKETCHAT_WEBHOOK: ${{ secrets.ROCKETCHAT_WEBHOOK || '' }}
   ROCKETCHAT_CHANNEL: ${{ secrets.ROCKETCHAT_CHANNEL || '#github_actions' }}
@@ -30,17 +30,18 @@ jobs:
           fetch-depth: 0
           ref: ${{ github.event.pull_request.merge_commit_sha }}
 
-#      # Install Mise dependencies
-#      - uses: jdx/mise-action@v4
-#        env:
-#          # Disable hooks
-#          MISE_NO_HOOKS: '1'
-#        with:
-#          version: 2026.3.13
-#          install: true # Executar `mise install`
-#          cache: true # Use the GitHub cache
-#          cache_key_prefix: 'mise-v0' # Prefix for "cache_key" to force a cache refresh if needed
-#          working_directory: .
+      # Install Mise dependencies
+      # Required for the wpr binary smoke test
+      - uses: jdx/mise-action@v4
+        env:
+          # Disable hooks
+          MISE_NO_HOOKS: '1'
+        with:
+          version: 2026.3.13
+          install: true # Executar `mise install`
+          cache: true # Use the GitHub cache
+          cache_key_prefix: 'mise-v0' # Prefix for "cache_key" to force a cache refresh if needed
+          working_directory: .
 
       # Get the wp-runtime version and format the release tag
       - name: Resolve version from wp-runtime
@@ -49,8 +50,7 @@ jobs:
         run: |
           set -euo pipefail
 
-          #VERSION="$(bash bin/wpr --version)"
-          VERSION="$(cat ./VERSION)"
+          VERSION="$(tr -d '[:space:]' < ./VERSION)"
           if [[ -z "$VERSION" ]]; then
               echo "wp-runtime version is empty" >&2
               exit 1
@@ -64,6 +64,38 @@ jobs:
           echo "Resolved wp-runtime version: $VERSION"
           echo "Release tag: $TAG"
 
+      # Build the package in the format required for installation via Mise
+      - name: Build Mise package
+        id: package
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          TAG="${{ steps.version.outputs.tag }}"
+          ARTIFACT_NAME="wpr-${TAG}.tar.gz"
+          ARTIFACT_PATH="dist/${ARTIFACT_NAME}"
+
+          mkdir -p dist
+
+          git archive \
+            --format=tar.gz \
+            --output="${ARTIFACT_PATH}" \
+            HEAD
+
+          tmp_dir="$(mktemp -d)"
+          trap 'rm -rf "$tmp_dir"' EXIT
+
+          tar -xzf "${ARTIFACT_PATH}" -C "$tmp_dir"
+
+          "${tmp_dir}/bin/wpr" --version
+
+          echo "artifact_name=${ARTIFACT_NAME}" >> "$GITHUB_OUTPUT"
+          echo "artifact_path=${ARTIFACT_PATH}" >> "$GITHUB_OUTPUT"
+
+          echo "Generated package: ${ARTIFACT_PATH}"
+          echo "Package contents:"
+          tar -tzf "${ARTIFACT_PATH}"
+
       # Create or update the draft release
       - name: Create or update draft release
         if: ${{ github.actor != 'nektos/act' }}
@@ -75,6 +107,9 @@ jobs:
           draft: true
           prerelease: false
           generateReleaseNotes: true
+          artifacts: ${{ steps.package.outputs.artifact_path }}
+          artifactContentType: application/gzip
+          artifactErrorsFailBuild: true
           # Allow the release to be updated if a release with the same tag already exists.
           allowUpdates: true
           # Fail if a published release with the same tag already exists.

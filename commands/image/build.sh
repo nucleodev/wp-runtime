@@ -23,6 +23,12 @@ else
 fi
 
 export IMAGE_TAG="${usage_tag_name:-${WPR_RUNTIME__IMAGE_TAG:-$(generate_wpr_image_tag "$PHP_VERSION" "$NODE_VERSION" "$INCLUDE_SQLSRV")}}"
+image_ref="$_WPR_IMAGE_NAME:$IMAGE_TAG"
+
+if is_true "${usage_if_missing:-no}" >/dev/null 2>&1 && check_docker_image "$image_ref"; then
+    echo "Imagem já existe, pulando build: $image_ref"
+    exit 0
+fi
 
 declare -a build_args
 eval "build_args=(${usage_build_args:-})"

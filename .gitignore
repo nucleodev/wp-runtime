@@ -3,6 +3,7 @@
 /**/wp-runtime.override.yml
 /**/wp-runtime.override.yaml
 /data/
+/dist/
 /wordpress/
 .env
 .env*.local

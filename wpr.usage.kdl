@@ -22,8 +22,17 @@ cmd "image:build" help="Build a website development image for specific PHP and N
     flag "--node <node>" help="Node version to use in the image"
     flag "--include-sqlsrv" help="Install the `sqlsrv` and `pdo_sqlsrv` PHP drivers" default="no"
     flag "--tag-name <tag_name>" help="Set an alternative image tag"
+    flag "--if-missing" help="Build only if the image does not already exist" default="no"
     flag "--load" hide=#true
     arg "[build-args]" var=#true help="Arguments for \"docker buildx bake\""
+}
+
+cmd "image:exists" help="Check whether a WP Runtime image exists" {
+    alias "image:check"
+    flag "--php <php>" help="PHP version to use in the image"
+    flag "--node <node>" help="Node version to use in the image"
+    flag "--include-sqlsrv" help="Use the variant with `sqlsrv` and `pdo_sqlsrv`" default="no"
+    flag "--tag-name <tag_name>" help="Set an alternative tag for checking"
 }
 
 cmd "image:clear" help="Remove all WP Runtime images" {
