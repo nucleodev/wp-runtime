@@ -25,4 +25,4 @@
 /scripts/** -export-ignore
 /templates -export-ignore
 /templates/** -export-ignore
-/nw-dev.usage.kdl -export-ignore
+/wpr.usage.kdl -export-ignore

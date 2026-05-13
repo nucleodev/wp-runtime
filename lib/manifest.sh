@@ -1,30 +1,30 @@
 # Prevent the script from being loaded more than once
-[[ -n "${__NW_DEV_LIB_MANIFEST_LOADED:-}" ]] && return 0
-__NW_DEV_LIB_MANIFEST_LOADED=1
+[[ -n "${__WPR_LIB_MANIFEST_LOADED:-}" ]] && return 0
+__WPR_LIB_MANIFEST_LOADED=1
 
-get_nw_dev_config_path_for_root() {
+get_wpr_config_path_for_root() {
     local project_root="${1:-}"
 
     if [[ -z "$project_root" ]]; then
         return 1
-    elif [[ -f "$project_root/nw-dev.yml" ]]; then
-        printf '%s\n' "$project_root/nw-dev.yml"
+    elif [[ -f "$project_root/wp-runtime.yml" ]]; then
+        printf '%s\n' "$project_root/wp-runtime.yml"
         return 0
-    elif [[ -f "$project_root/nw-dev.yaml" ]]; then
-        printf '%s\n' "$project_root/nw-dev.yaml"
+    elif [[ -f "$project_root/wp-runtime.yaml" ]]; then
+        printf '%s\n' "$project_root/wp-runtime.yaml"
         return 0
     fi
 
     return 1
 }
-export -f get_nw_dev_config_path_for_root
+export -f get_wpr_config_path_for_root
 
-resolve_nw_dev_path() {
+resolve_wpr_path() {
     local base_dir="${1:-}"
     local target_path="${2:-}"
 
     if [[ -z "$base_dir" || -z "$target_path" ]]; then
-        echo "Uso: resolve_nw_dev_path <base_dir> <target_path>" >&2
+        echo "Uso: resolve_wpr_path <base_dir> <target_path>" >&2
         return 2
     elif [[ "$target_path" == /* ]]; then
         realpath -m "$target_path"
@@ -33,14 +33,14 @@ resolve_nw_dev_path() {
 
     realpath -m "$base_dir/$target_path"
 }
-export -f resolve_nw_dev_path
+export -f resolve_wpr_path
 
-prepare_nw_dev_host_paths() {
+prepare_wpr_host_paths() {
     local manifest_path="${1:-}"
     local project_path
 
     if [[ -z "$manifest_path" || ! -f "$manifest_path" ]]; then
-        echo "Manifesto do nw-dev não encontrado: $manifest_path" >&2
+        echo "Manifesto do wp-runtime não encontrado: $manifest_path" >&2
         return 2
     fi
 
@@ -64,13 +64,13 @@ prepare_nw_dev_host_paths() {
         | .[]
     ' "$manifest_path")
 }
-export -f prepare_nw_dev_host_paths
+export -f prepare_wpr_host_paths
 
-build_nw_dev_services_payload_json() {
+build_wpr_services_payload_json() {
     local manifest_path="${1:-}"
 
     if [[ -z "$manifest_path" || ! -f "$manifest_path" ]]; then
-        echo "Manifesto do nw-dev não encontrado: $manifest_path" >&2
+        echo "Manifesto do wp-runtime não encontrado: $manifest_path" >&2
         return 2
     fi
 
@@ -83,53 +83,53 @@ build_nw_dev_services_payload_json() {
         })
     ' "$manifest_path"
 }
-export -f build_nw_dev_services_payload_json
+export -f build_wpr_services_payload_json
 
-build_nw_dev_model_file() {
+build_wpr_model_file() {
     local output_file="${1:-}"
 
     if [[ -z "$output_file" ]]; then
-        echo "Uso: build_nw_dev_model_file <arquivo_saida>" >&2
+        echo "Uso: build_wpr_model_file <arquivo_saida>" >&2
         return 2
     fi
 
-    write_nw_dev_manifest \
-        "$_NW_DEV_PROJECT_ROOT" \
-        "$_NW_DEV_CONFIG_FILE" \
-        "$_NW_DEV_DEFAULT_CONFIG_FILE" \
+    write_wpr_manifest \
+        "$_WPR_PROJECT_ROOT" \
+        "$_WPR_CONFIG_FILE" \
+        "$_WPR_DEFAULT_CONFIG_FILE" \
         "$output_file"
 }
-export -f build_nw_dev_model_file
+export -f build_wpr_model_file
 
-read_nw_dev_value() {
+read_wpr_value() {
     local yaml_path="${1:-}"
     local config_file="${2:-}"
     local defaults_file="${3:-}"
     local fallback="${4-}"
-    local value="__NW_DEV_NULL__"
+    local value="__WPR_NULL__"
 
     if [[ -z "$yaml_path" || -z "$config_file" ]]; then
-        echo "Uso: read_nw_dev_value <caminho_yml> <arquivo_configuracao> [arquivo_defaults] [fallback]" >&2
+        echo "Uso: read_wpr_value <caminho_yml> <arquivo_configuracao> [arquivo_defaults] [fallback]" >&2
         return 2
     fi
 
     if [[ -f "$config_file" ]]; then
-        value="$(yq -r "$yaml_path // \"__NW_DEV_NULL__\"" "$config_file")"
+        value="$(yq -r "$yaml_path // \"__WPR_NULL__\"" "$config_file")"
     fi
 
-    if [[ "$value" == "__NW_DEV_NULL__" ]] && [[ -n "$defaults_file" && -f "$defaults_file" ]]; then
-        value="$(yq -r "$yaml_path // \"__NW_DEV_NULL__\"" "$defaults_file")"
+    if [[ "$value" == "__WPR_NULL__" ]] && [[ -n "$defaults_file" && -f "$defaults_file" ]]; then
+        value="$(yq -r "$yaml_path // \"__WPR_NULL__\"" "$defaults_file")"
     fi
 
-    if [[ "$value" == "__NW_DEV_NULL__" ]]; then
+    if [[ "$value" == "__WPR_NULL__" ]]; then
         value="$fallback"
     fi
 
     printf '%s\n' "$value"
 }
-export -f read_nw_dev_value
+export -f read_wpr_value
 
-read_nw_dev_json() {
+read_wpr_json() {
     local yaml_path="${1:-}"
     local config_file="${2:-}"
     local defaults_file="${3:-}"
@@ -137,7 +137,7 @@ read_nw_dev_json() {
     local json_value="null"
 
     if [[ -z "$yaml_path" || -z "$config_file" ]]; then
-        echo "Uso: read_nw_dev_json <caminho_yml> <arquivo_configuracao> [arquivo_defaults] [fallback_json]" >&2
+        echo "Uso: read_wpr_json <caminho_yml> <arquivo_configuracao> [arquivo_defaults] [fallback_json]" >&2
         return 2
     fi
 
@@ -155,9 +155,9 @@ read_nw_dev_json() {
 
     printf '%s\n' "$json_value"
 }
-export -f read_nw_dev_json
+export -f read_wpr_json
 
-get_nw_dev_project_name() {
+get_wpr_project_name() {
     local config_file="${1:-}"
     local default_name="${2:-}"
     local slug=""
@@ -172,9 +172,9 @@ get_nw_dev_project_name() {
         printf '%s\n' "$default_name"
     fi
 }
-export -f get_nw_dev_project_name
+export -f get_wpr_project_name
 
-get_nw_dev_container_path() {
+get_wpr_container_path() {
     local project_kind="${1:-}"
     local project_slug="${2:-}"
 
@@ -194,7 +194,7 @@ get_nw_dev_container_path() {
             ;;
     esac
 }
-export -f get_nw_dev_container_path
+export -f get_wpr_container_path
 
 detect_package_manager() {
     local project_root="${1:-}"
@@ -372,7 +372,7 @@ resolve_project_services_json() {
 }
 export -f resolve_project_services_json
 
-write_nw_dev_manifest() {
+write_wpr_manifest() {
     local project_root="${1:-}"
     local config_file="${2:-}"
     local defaults_file="${3:-}"
@@ -414,7 +414,7 @@ write_nw_dev_manifest() {
     local mapped_project_json
 
     if [[ -z "$project_root" || -z "$config_file" || -z "$defaults_file" || -z "$output_file" ]]; then
-        echo "Uso: write_nw_dev_manifest <project_root> <config_file> <defaults_file> <output_file>" >&2
+        echo "Uso: write_wpr_manifest <project_root> <config_file> <defaults_file> <output_file>" >&2
         return 2
     elif [[ ! -f "$config_file" ]]; then
         echo "Arquivo de configuração não encontrado: $config_file" >&2
@@ -433,21 +433,21 @@ write_nw_dev_manifest() {
         return 1
     fi
 
-    project_name="$(get_nw_dev_project_name "$config_file" "$project_slug")"
-    project_container_path="$(get_nw_dev_container_path "$project_kind" "$project_slug")"
+    project_name="$(get_wpr_project_name "$config_file" "$project_slug")"
+    project_container_path="$(get_wpr_container_path "$project_kind" "$project_slug")"
 
-    wordpress_root_dir="$(resolve_nw_dev_path "$config_dir" "$(read_nw_dev_value '.path_mappings.wordpress_root_dir' "$config_file" "$defaults_file" './.nw-dev/wordpress')")"
-    uploads_dir="$(resolve_nw_dev_path "$config_dir" "$(read_nw_dev_value '.path_mappings.uploads_dir' "$config_file" "$defaults_file" './.nw-dev/uploads')")"
-    mariadb_data_dir="$(resolve_nw_dev_path "$config_dir" "$(read_nw_dev_value '.path_mappings.mariadb_data_dir' "$config_file" "$defaults_file" './.nw-dev/mariadb')")"
+    wordpress_root_dir="$(resolve_wpr_path "$config_dir" "$(read_wpr_value '.path_mappings.wordpress_root_dir' "$config_file" "$defaults_file" './.wp-runtime/wordpress')")"
+    uploads_dir="$(resolve_wpr_path "$config_dir" "$(read_wpr_value '.path_mappings.uploads_dir' "$config_file" "$defaults_file" './.wp-runtime/uploads')")"
+    mariadb_data_dir="$(resolve_wpr_path "$config_dir" "$(read_wpr_value '.path_mappings.mariadb_data_dir' "$config_file" "$defaults_file" './.wp-runtime/mariadb')")"
 
-    detect_enabled="$(read_nw_dev_value '.dev.detect.enabled' "$config_file" "$defaults_file" 'true')"
-    detect_priority_json="$(read_nw_dev_json '.dev.detect.scripts_priority' "$config_file" "$defaults_file" '["dev","watch","start"]')"
+    detect_enabled="$(read_wpr_value '.dev.detect.enabled' "$config_file" "$defaults_file" 'true')"
+    detect_priority_json="$(read_wpr_json '.dev.detect.scripts_priority' "$config_file" "$defaults_file" '["dev","watch","start"]')"
 
     runtime_json="$(jq -cn \
-        --arg php_version "$(read_nw_dev_value '.runtime.php_version' "$config_file" "$defaults_file")" \
-        --arg php_fpm_template "$(read_nw_dev_value '.runtime.php_fpm_template' "$config_file" "$defaults_file")" \
-        --arg node_version "$(read_nw_dev_value '.runtime.node_version' "$config_file" "$defaults_file")" \
-        --arg include_sqlsrv "$(read_nw_dev_value '.runtime.include_sqlsrv' "$config_file" "$defaults_file" 'false')" '
+        --arg php_version "$(read_wpr_value '.runtime.php_version' "$config_file" "$defaults_file")" \
+        --arg php_fpm_template "$(read_wpr_value '.runtime.php_fpm_template' "$config_file" "$defaults_file")" \
+        --arg node_version "$(read_wpr_value '.runtime.node_version' "$config_file" "$defaults_file")" \
+        --arg include_sqlsrv "$(read_wpr_value '.runtime.include_sqlsrv' "$config_file" "$defaults_file" 'false')" '
         {
             php_version: $php_version,
             php_fpm_template: $php_fpm_template,
@@ -456,13 +456,13 @@ write_nw_dev_manifest() {
         }')"
 
     wordpress_json="$(jq -cn \
-        --arg debug "$(read_nw_dev_value '.wordpress.debug' "$config_file" "$defaults_file" 'true')" \
-        --arg environment_type "$(read_nw_dev_value '.wordpress.environment_type' "$config_file" "$defaults_file" 'development')" \
-        --arg db_user "$(read_nw_dev_value '.wordpress.db_user' "$config_file" "$defaults_file")" \
-        --arg db_password "$(read_nw_dev_value '.wordpress.db_password' "$config_file" "$defaults_file")" \
-        --arg db_name "$(read_nw_dev_value '.wordpress.db_name' "$config_file" "$defaults_file")" \
-        --arg db_charset "$(read_nw_dev_value '.wordpress.db_charset' "$config_file" "$defaults_file")" \
-        --arg table_prefix "$(read_nw_dev_value '.wordpress.table_prefix' "$config_file" "$defaults_file")" '
+        --arg debug "$(read_wpr_value '.wordpress.debug' "$config_file" "$defaults_file" 'true')" \
+        --arg environment_type "$(read_wpr_value '.wordpress.environment_type' "$config_file" "$defaults_file" 'development')" \
+        --arg db_user "$(read_wpr_value '.wordpress.db_user' "$config_file" "$defaults_file")" \
+        --arg db_password "$(read_wpr_value '.wordpress.db_password' "$config_file" "$defaults_file")" \
+        --arg db_name "$(read_wpr_value '.wordpress.db_name' "$config_file" "$defaults_file")" \
+        --arg db_charset "$(read_wpr_value '.wordpress.db_charset' "$config_file" "$defaults_file")" \
+        --arg table_prefix "$(read_wpr_value '.wordpress.table_prefix' "$config_file" "$defaults_file")" '
         {
             debug: ($debug | test("^(true|yes|y|sim|si|s|1|ok|on)$"; "i")),
             environment_type: $environment_type,
@@ -474,9 +474,9 @@ write_nw_dev_manifest() {
         }')"
 
     webserver_json="$(jq -cn \
-        --arg hostname "$(read_nw_dev_value '.webserver.hostname' "$config_file" "$defaults_file" 'localhost')" \
-        --arg port "$(read_nw_dev_value '.webserver.port' "$config_file" "$defaults_file")" \
-        --arg port_ssl "$(read_nw_dev_value '.webserver.port_ssl' "$config_file" "$defaults_file")" '
+        --arg hostname "$(read_wpr_value '.webserver.hostname' "$config_file" "$defaults_file" 'localhost')" \
+        --arg port "$(read_wpr_value '.webserver.port' "$config_file" "$defaults_file")" \
+        --arg port_ssl "$(read_wpr_value '.webserver.port_ssl' "$config_file" "$defaults_file")" '
         {
             hostname: $hostname,
             port: ($port | tonumber),
@@ -484,9 +484,9 @@ write_nw_dev_manifest() {
         }')"
 
     mariadb_json="$(jq -cn \
-        --arg version "$(read_nw_dev_value '.mariadb.version' "$config_file" "$defaults_file")" \
-        --arg port "$(read_nw_dev_value '.mariadb.port' "$config_file" "$defaults_file")" \
-        --arg root_password "$(read_nw_dev_value '.mariadb.root_password' "$config_file" "$defaults_file")" '
+        --arg version "$(read_wpr_value '.mariadb.version' "$config_file" "$defaults_file")" \
+        --arg port "$(read_wpr_value '.mariadb.port' "$config_file" "$defaults_file")" \
+        --arg root_password "$(read_wpr_value '.mariadb.root_password' "$config_file" "$defaults_file")" '
         {
             version: $version,
             port: ($port | tonumber),
@@ -525,7 +525,7 @@ write_nw_dev_manifest() {
             host_path: $host_path,
             container_path: $container_path,
             config_file: $config_file,
-            has_nw_dev_yml: true,
+            has_wp_runtime_yml: true,
             dev_source: $dev_source,
             services: $services
         }')"
@@ -558,9 +558,9 @@ write_nw_dev_manifest() {
                 packages) mapped_kind="package" ;;
             esac
 
-            mapped_host_path="$(resolve_nw_dev_path "$config_dir" "$mapping_path")"
-            mapped_container_path="$(get_nw_dev_container_path "$mapped_kind" "$mapping_name")"
-            mapped_config_file="$(get_nw_dev_config_path_for_root "$mapped_host_path" || true)"
+            mapped_host_path="$(resolve_wpr_path "$config_dir" "$mapping_path")"
+            mapped_container_path="$(get_wpr_container_path "$mapped_kind" "$mapping_name")"
+            mapped_config_file="$(get_wpr_config_path_for_root "$mapped_host_path" || true)"
             mapped_has_config=false
 
             if [[ -n "$mapped_config_file" ]]; then
@@ -590,7 +590,7 @@ write_nw_dev_manifest() {
                 --arg host_path "$mapped_host_path" \
                 --arg container_path "$mapped_container_path" \
                 --arg config_file "$mapped_config_file" \
-                --argjson has_nw_dev_yml "$mapped_has_config" \
+                --argjson has_wp_runtime_yml "$mapped_has_config" \
                 --arg dev_source "$mapped_dev_source" \
                 --argjson services "$mapped_services_json" '
                 {
@@ -601,7 +601,7 @@ write_nw_dev_manifest() {
                     host_path: $host_path,
                     container_path: $container_path,
                     config_file: ($config_file | select(. != "")),
-                    has_nw_dev_yml: $has_nw_dev_yml,
+                    has_wp_runtime_yml: $has_wp_runtime_yml,
                     dev_source: $dev_source,
                     services: $services
                 }')"
@@ -654,4 +654,4 @@ write_nw_dev_manifest() {
 
     rm -f "$mapped_projects_file" "$services_file"
 }
-export -f write_nw_dev_manifest
+export -f write_wpr_manifest

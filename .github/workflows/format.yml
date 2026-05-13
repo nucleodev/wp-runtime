@@ -65,7 +65,7 @@ jobs:
         if: ${{ failure() && env.ROCKETCHAT_WEBHOOK != '' }}
         with:
           type: ${{ job.status }}
-          job_name: '🤖 *Legacy Runtime Env - Format Code*'
+          job_name: '🤖 *WP Runtime - Format Code*'
           icon_emoji: "${{ job.status == 'failure' && ':beetle:' || ':rocket:' }}"
           username: ${{ github.repository }}
           mention_if: 'failure'

@@ -1,11 +1,11 @@
-# nw-dev
+# wp-runtime
 
-A CLI for starting local WordPress development environments with Docker from `nw-dev.yml`.
+A CLI for starting local WordPress development environments with Docker from `wp-runtime.yml`.
 
 ## Configuration model
 
-- the active project is the directory where `nw-dev` is run;
-- the active project’s `nw-dev.yml` is the environment’s sole authority;
+- the active project is the directory where `wpr` is run;
+- the active project’s `wp-runtime.yml` is the environment’s sole authority;
 - the active project is implicitly mounted according to `project.kind` and `project.slug`;
 - `path_mappings` adds only other projects to the current environment;
 - mapped projects only contribute `dev.command` or `dev.services`;
@@ -13,46 +13,46 @@ A CLI for starting local WordPress development environments with Docker from `nw
 
 ## Example
 
-Veja `config-example/nw-dev.yml`.
+See `config-example/wp-runtime.yml`.
 
 ## Local infrastructure directories
 
-The recommended convention is to keep generated directories under `.nw-dev/`:
+The recommended convention is to keep generated directories under `.wp-runtime/`:
 
-- `.nw-dev/wordpress`
-- `.nw-dev/uploads`
-- `.nw-dev/mariadb`
+- `.wp-runtime/wordpress`
+- `.wp-runtime/uploads`
+- `.wp-runtime/mariadb`
 
 ## Main commands
 
 ### Start the environment
 
 ```bash
-nw-dev dev:start
+wpr dev:start
 ```
 
 ### Inspect resolved projects and services
 
 ```bash
-nw-dev projects:list
-nw-dev projects:list --format json
+wpr projects:list
+wpr projects:list --format json
 ```
 
 ### Run Docker Compose in the project context
 
 ```bash
-nw-dev docker:compose ps
-nw-dev docker:compose config
+wpr docker:compose ps
+wpr docker:compose config
 ```
 
 ### Build the base image
 
 ```bash
-nw-dev image:build
+wpr image:build
 ```
 
 ## Atalho global
 
 ```bash
-ln -s "$(pwd)/bin/nw-dev" "${HOME:-/home/$USER}/bin/nw-dev"
+ln -s "$(pwd)/bin/wpr" "${HOME:-/home/$USER}/bin/wpr"
 ```

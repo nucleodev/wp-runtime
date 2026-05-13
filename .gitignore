@@ -1,5 +1,5 @@
 ### Project
-/.nw-dev/
+/.wp-runtime/
 /data/
 /wordpress/
 .env

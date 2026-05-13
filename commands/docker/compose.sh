@@ -1,56 +1,56 @@
 # Run docker-compose with the configuration applied
 
-requires_nw_project
-load_nw_dev_runtime_env "$_NW_DEV_CONFIG_FILE" "$_NW_DEV_DEFAULT_CONFIG_FILE"
+requires_wpr_project
+load_wpr_runtime_env "$_WPR_CONFIG_FILE" "$_WPR_DEFAULT_CONFIG_FILE"
 
 model_file="$(mktemp)"
 override_file="$(mktemp)"
 trap 'rm -f "$model_file" "$override_file"' EXIT
 
-build_nw_dev_model_file "$model_file"
-prepare_nw_dev_host_paths "$model_file"
+build_wpr_model_file "$model_file"
+prepare_wpr_host_paths "$model_file"
 
-export NW_DEV_RUNTIME__IMAGE_TAG="${NW_DEV_RUNTIME__IMAGE_TAG:?}"
-export NW_DEV_WEBSERVER__HOSTNAME="$(jq -r '.webserver.hostname' "$model_file")"
-export NW_DEV_WEBSERVER__PORT="$(jq -r '.webserver.port' "$model_file")"
-export NW_DEV_WEBSERVER__PORT_SSL="$(jq -r '.webserver.port_ssl' "$model_file")"
-export NW_DEV_WORDPRESS__DEBUG="$(jq -r '.wordpress.debug' "$model_file")"
-export NW_DEV_WORDPRESS__ENVIRONMENT_TYPE="$(jq -r '.wordpress.environment_type' "$model_file")"
-export NW_DEV_WORDPRESS__DB_USER="$(jq -r '.wordpress.db_user' "$model_file")"
-export NW_DEV_WORDPRESS__DB_PASSWORD="$(jq -r '.wordpress.db_password' "$model_file")"
-export NW_DEV_WORDPRESS__DB_NAME="$(jq -r '.wordpress.db_name' "$model_file")"
-export NW_DEV_WORDPRESS__DB_CHARSET="$(jq -r '.wordpress.db_charset' "$model_file")"
-export NW_DEV_WORDPRESS__TABLE_PREFIX="$(jq -r '.wordpress.table_prefix' "$model_file")"
-export NW_DEV_MARIADB__VERSION="$(jq -r '.mariadb.version' "$model_file")"
-export NW_DEV_MARIADB__PORT="$(jq -r '.mariadb.port' "$model_file")"
-export NW_DEV_MARIADB__ROOT_PASSWORD="$(jq -r '.mariadb.root_password' "$model_file")"
-export NW_DEV_ACTIVE_PROJECT__CONTAINER_PATH="$(jq -r '.active_project.container_path' "$model_file")"
-export NW_DEV_ACTIVE_PROJECT__KIND="$(jq -r '.active_project.kind' "$model_file")"
-export NW_DEV_SERVICES_JSON="$(build_nw_dev_services_payload_json "$model_file")"
+export WPR_RUNTIME__IMAGE_TAG="${WPR_RUNTIME__IMAGE_TAG:?}"
+export WPR_WEBSERVER__HOSTNAME="$(jq -r '.webserver.hostname' "$model_file")"
+export WPR_WEBSERVER__PORT="$(jq -r '.webserver.port' "$model_file")"
+export WPR_WEBSERVER__PORT_SSL="$(jq -r '.webserver.port_ssl' "$model_file")"
+export WPR_WORDPRESS__DEBUG="$(jq -r '.wordpress.debug' "$model_file")"
+export WPR_WORDPRESS__ENVIRONMENT_TYPE="$(jq -r '.wordpress.environment_type' "$model_file")"
+export WPR_WORDPRESS__DB_USER="$(jq -r '.wordpress.db_user' "$model_file")"
+export WPR_WORDPRESS__DB_PASSWORD="$(jq -r '.wordpress.db_password' "$model_file")"
+export WPR_WORDPRESS__DB_NAME="$(jq -r '.wordpress.db_name' "$model_file")"
+export WPR_WORDPRESS__DB_CHARSET="$(jq -r '.wordpress.db_charset' "$model_file")"
+export WPR_WORDPRESS__TABLE_PREFIX="$(jq -r '.wordpress.table_prefix' "$model_file")"
+export WPR_MARIADB__VERSION="$(jq -r '.mariadb.version' "$model_file")"
+export WPR_MARIADB__PORT="$(jq -r '.mariadb.port' "$model_file")"
+export WPR_MARIADB__ROOT_PASSWORD="$(jq -r '.mariadb.root_password' "$model_file")"
+export WPR_ACTIVE_PROJECT__CONTAINER_PATH="$(jq -r '.active_project.container_path' "$model_file")"
+export WPR_ACTIVE_PROJECT__KIND="$(jq -r '.active_project.kind' "$model_file")"
+export WPR_SERVICES_JSON="$(build_wpr_services_payload_json "$model_file")"
 
-if ! check_docker_image "$_NW_DEV_IMAGE_NAME:${NW_DEV_RUNTIME__IMAGE_TAG:?}"; then
-    echo "Imagem \"$_NW_DEV_IMAGE_NAME:$NW_DEV_RUNTIME__IMAGE_TAG\" não encontrada. Executando build..."
+if ! check_docker_image "$_WPR_IMAGE_NAME:${WPR_RUNTIME__IMAGE_TAG:?}"; then
+    echo "Imagem \"$_WPR_IMAGE_NAME:$WPR_RUNTIME__IMAGE_TAG\" não encontrada. Executando build..."
 
     image_build_args=(
         image:build
-        --php "${NW_DEV_RUNTIME__PHP_VERSION:?}"
-        --node "${NW_DEV_RUNTIME__NODE_VERSION:?}"
-        --tag-name "${NW_DEV_RUNTIME__IMAGE_TAG:?}"
+        --php "${WPR_RUNTIME__PHP_VERSION:?}"
+        --node "${WPR_RUNTIME__NODE_VERSION:?}"
+        --tag-name "${WPR_RUNTIME__IMAGE_TAG:?}"
     )
 
-    if is_true "${NW_DEV_RUNTIME__INCLUDE_SQLSRV:-no}"; then
+    if is_true "${WPR_RUNTIME__INCLUDE_SQLSRV:-no}"; then
         image_build_args+=(--include-sqlsrv)
     fi
 
-    run_nw_dev "${image_build_args[@]}"
+    run_wpr "${image_build_args[@]}"
 fi
 
-if ! check_docker_image "$_NW_DEV_IMAGE_NAME:${NW_DEV_RUNTIME__IMAGE_TAG:?}"; then
-    echo "Falha ao encontrar ou construir a imagem \"$_NW_DEV_IMAGE_NAME:$NW_DEV_RUNTIME__IMAGE_TAG\"." >&2
+if ! check_docker_image "$_WPR_IMAGE_NAME:${WPR_RUNTIME__IMAGE_TAG:?}"; then
+    echo "Falha ao encontrar ou construir a imagem \"$_WPR_IMAGE_NAME:$WPR_RUNTIME__IMAGE_TAG\"." >&2
     exit 1
 fi
 
-compose_files=(-f "$_NW_DEV_DIR/templates/compose.yaml")
+compose_files=(-f "$_WPR_DIR/templates/compose.yaml")
 compose_override_files=()
 
 add_compose_file() {
@@ -80,23 +80,23 @@ add_first_existing_compose_file() {
 }
 
 add_first_existing_compose_file compose_files \
-    "${NW_COMPOSE_FILE:-}" \
+    "${WPR_COMPOSE_FILE:-}" \
     "${COMPOSE_FILE:-}" \
-    "$_NW_DEV_PROJECT_ROOT/compose.yaml" \
-    "$_NW_DEV_PROJECT_ROOT/compose.yml" \
-    "$_NW_DEV_PROJECT_ROOT/docker-compose.yaml" \
-    "$_NW_DEV_PROJECT_ROOT/docker-compose.yml" \
+    "$_WPR_PROJECT_ROOT/compose.yaml" \
+    "$_WPR_PROJECT_ROOT/compose.yml" \
+    "$_WPR_PROJECT_ROOT/docker-compose.yaml" \
+    "$_WPR_PROJECT_ROOT/docker-compose.yml" \
     || true
 
 add_first_existing_compose_file compose_override_files \
-    "${NW_COMPOSE_OVERRIDE_FILE:-}" \
-    "$_NW_DEV_PROJECT_ROOT/docker-compose.override.yaml" \
-    "$_NW_DEV_PROJECT_ROOT/docker-compose.override.yml" \
-    "$_NW_DEV_PROJECT_ROOT/compose.override.yaml" \
-    "$_NW_DEV_PROJECT_ROOT/compose.override.yml" \
+    "${WPR_COMPOSE_OVERRIDE_FILE:-}" \
+    "$_WPR_PROJECT_ROOT/docker-compose.override.yaml" \
+    "$_WPR_PROJECT_ROOT/docker-compose.override.yml" \
+    "$_WPR_PROJECT_ROOT/compose.override.yaml" \
+    "$_WPR_PROJECT_ROOT/compose.override.yml" \
     || true
 
-build_nw_dev_override() {
+build_wpr_override() {
     local model_json_file="${1:-}"
 
     if [[ -z "$model_json_file" || ! -f "$model_json_file" ]]; then
@@ -135,19 +135,19 @@ build_nw_dev_override() {
     '
 }
 
-if [[ -n "${NW_DEV_RUNTIME__PHP_FPM_TEMPLATE:-}" && ! -f "$_NW_DEV_DIR/docker/php/fpm/${NW_DEV_RUNTIME__PHP_FPM_TEMPLATE:-}.conf" ]]; then
-    echo "O template $NW_DEV_RUNTIME__PHP_FPM_TEMPLATE não foi encontrado." >&2
+if [[ -n "${WPR_RUNTIME__PHP_FPM_TEMPLATE:-}" && ! -f "$_WPR_DIR/docker/php/fpm/${WPR_RUNTIME__PHP_FPM_TEMPLATE:-}.conf" ]]; then
+    echo "O template $WPR_RUNTIME__PHP_FPM_TEMPLATE não foi encontrado." >&2
     echo "Opções disponíveis:" >&2
-    echo "$(cd "$_NW_DEV_DIR/docker/php/fpm/" && ls -1 *.conf | sed -E "s|.conf$||")" >&2
+    echo "$(cd "$_WPR_DIR/docker/php/fpm/" && ls -1 *.conf | sed -E "s|.conf$||")" >&2
     exit 1
 fi
 
 declare -a compose_args
 eval "compose_args=(${usage_compose_args:-})"
 
-build_nw_dev_override "$model_file" >"$override_file"
+build_wpr_override "$model_file" >"$override_file"
 
 run_docker_compose \
-    --project-name "$_NW_DEV_PROJECT_NAME" \
-    --project-directory "$_NW_DEV_PROJECT_ROOT" \
+    --project-name "$_WPR_PROJECT_NAME" \
+    --project-directory "$_WPR_PROJECT_ROOT" \
     "${compose_files[@]}" -f "$override_file" "${compose_override_files[@]}" "${compose_args[@]}"

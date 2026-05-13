@@ -18,8 +18,8 @@ run_hook_scripts() {
     local hook_stage="${1:-}"
     local script_path
 
-    if [[ -d /legacy-runtime-entrypoint.d && -n "$(ls "/legacy-runtime-entrypoint.d/${hook_stage}-"*.sh 2>/dev/null)" ]]; then
-        for script_path in "/legacy-runtime-entrypoint.d/${hook_stage}-"*.sh; do
+    if [[ -d /wp-runtime-entrypoint.d && -n "$(ls "/wp-runtime-entrypoint.d/${hook_stage}-"*.sh 2>/dev/null)" ]]; then
+        for script_path in "/wp-runtime-entrypoint.d/${hook_stage}-"*.sh; do
             echo "* Carregando script $script_path"
             source "$script_path"
         done
@@ -27,7 +27,7 @@ run_hook_scripts() {
 }
 
 run_dev_services() {
-    local services_json="${NW_DEV_SERVICES_JSON:-[]}"
+    local services_json="${WPR_SERVICES_JSON:-[]}"
     local service_payload
     local service_command
     local service_workdir
@@ -35,7 +35,7 @@ run_dev_services() {
     echo "== Iniciando serviços de desenvolvimento"
 
     if ! jq -e 'type == "array" and all(.[]; (.workdir | type == "string") and (.command | type == "string"))' >/dev/null <<<"$services_json"; then
-        echo "NW_DEV_SERVICES_JSON inválido" >&2
+        echo "WPR_SERVICES_JSON inválido" >&2
         exit 1
     fi
 
@@ -62,7 +62,7 @@ if [[ -z "${1:-}" || "$1" == "php-fpm" ]]; then
     trap "exit" INT TERM ERR
     trap "kill 0" EXIT
 
-    echo "-- Builder Version: $(cat /opt/legacy-runtime-builder-version.txt)"
+    echo "-- Builder Version: $(cat /opt/wp-runtime-builder-version.txt)"
     echo "-- PHP Version: $(php -r 'echo PHP_VERSION;')"
     echo "-- Composer Version: $(composer --version | sed -En 's|.*Composer version ([0-9.]+) .*|\1|pI')"
     echo "-- Node Version: $(node -v | sed 's/^v//')"

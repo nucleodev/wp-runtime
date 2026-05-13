@@ -18,9 +18,8 @@ mariadb:
   port: 3306
 
 path_mappings:
-  wordpress_root_dir: ./.nw-dev/wordpress
-  uploads_dir: ./.nw-dev/uploads
-  mariadb_data_dir: ./.nw-dev/mariadb
+  wordpress_root_dir: ./.wp-runtime/wordpress
+  mariadb_data_dir: ./.wp-runtime/mariadb
 
   plugins:
     example-plugin:

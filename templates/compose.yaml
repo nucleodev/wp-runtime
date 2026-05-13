@@ -1,80 +1,80 @@
 services:
   wordpress:
-    image: "${_NW_DEV_IMAGE_NAME:?}:${NW_DEV_RUNTIME__IMAGE_TAG:?}"
-    container_name: "${_NW_DEV_PROJECT_NAME:?}-wordpress"
+    image: "${_WPR_IMAGE_NAME:?}:${WPR_RUNTIME__IMAGE_TAG:?}"
+    container_name: "${_WPR_PROJECT_NAME:?}-wordpress"
     restart: "no"
     user: "${USER_ID:?}:${GROUP_ID:?}"
-    working_dir: "${NW_DEV_ACTIVE_PROJECT__CONTAINER_PATH:?}"
+    working_dir: "${WPR_ACTIVE_PROJECT__CONTAINER_PATH:?}"
     depends_on:
       - mariadb
     environment:
-      PROJECT_ROOT: "${NW_DEV_ACTIVE_PROJECT__CONTAINER_PATH:?}"
-      PROJECT_NAME: "${_NW_DEV_PROJECT_NAME:?}"
-      PROJECT_KIND: "${NW_DEV_ACTIVE_PROJECT__KIND:-}"
+      PROJECT_ROOT: "${WPR_ACTIVE_PROJECT__CONTAINER_PATH:?}"
+      PROJECT_NAME: "${_WPR_PROJECT_NAME:?}"
+      PROJECT_KIND: "${WPR_ACTIVE_PROJECT__KIND:-}"
       WORDPRESS_ROOT: "/var/www/html"
-      NW_DEV_SERVICES_JSON: "${NW_DEV_SERVICES_JSON:-[]}"
+      WPR_SERVICES_JSON: "${WPR_SERVICES_JSON:-[]}"
       WEBSERVER_NAME: "nginx"
-      SERVER_PORT: "${NW_DEV_WEBSERVER__PORT:-8080}"
-      SERVER_PORT_SSL: "${NW_DEV_WEBSERVER__PORT_SSL:-8443}"
-      WP_ENVIRONMENT_TYPE: "${NW_DEV_WORDPRESS__ENVIRONMENT_TYPE:-development}"
-      WORDPRESS_DEBUG: "${NW_DEV_WORDPRESS__DEBUG:-true}"
+      SERVER_PORT: "${WPR_WEBSERVER__PORT:-8080}"
+      SERVER_PORT_SSL: "${WPR_WEBSERVER__PORT_SSL:-8443}"
+      WP_ENVIRONMENT_TYPE: "${WPR_WORDPRESS__ENVIRONMENT_TYPE:-development}"
+      WORDPRESS_DEBUG: "${WPR_WORDPRESS__DEBUG:-true}"
       WORDPRESS_DB_HOST: "mariadb"
-      WORDPRESS_DB_USER: "${NW_DEV_WORDPRESS__DB_USER:-user}"
-      WORDPRESS_DB_PASSWORD: "${NW_DEV_WORDPRESS__DB_PASSWORD:-pass}"
-      WORDPRESS_DB_NAME: "${NW_DEV_WORDPRESS__DB_NAME:-wordpress}"
-      WORDPRESS_DB_CHARSET: "${NW_DEV_WORDPRESS__DB_CHARSET:-utf8mb4}"
-      WORDPRESS_TABLE_PREFIX: "${NW_DEV_WORDPRESS__TABLE_PREFIX:-wp_}"
+      WORDPRESS_DB_USER: "${WPR_WORDPRESS__DB_USER:-user}"
+      WORDPRESS_DB_PASSWORD: "${WPR_WORDPRESS__DB_PASSWORD:-pass}"
+      WORDPRESS_DB_NAME: "${WPR_WORDPRESS__DB_NAME:-wordpress}"
+      WORDPRESS_DB_CHARSET: "${WPR_WORDPRESS__DB_CHARSET:-utf8mb4}"
+      WORDPRESS_TABLE_PREFIX: "${WPR_WORDPRESS__TABLE_PREFIX:-wp_}"
       NODE_AUTH_TOKEN: "${GITHUB_TOKEN:-}"
       COMPOSER_AUTH: "{\"github-oauth\":{\"github.com\":\"${GITHUB_TOKEN:-}\"}}"
     volumes:
-      - "$_NW_DEV_DIR/docker/php/fpm/${NW_DEV_RUNTIME__PHP_FPM_TEMPLATE:-normal}.conf:/usr/local/etc/php-fpm.d/www.conf"
-      - "$_NW_DEV_DIR/docker/php/custom.ini:/usr/local/etc/php/conf.d/custom.ini"
-    entrypoint: ["/bin/bash", "/usr/local/bin/legacy-runtime-entrypoint.sh"]
+      - "$_WPR_DIR/docker/php/fpm/${WPR_RUNTIME__PHP_FPM_TEMPLATE:-normal}.conf:/usr/local/etc/php-fpm.d/www.conf"
+      - "$_WPR_DIR/docker/php/custom.ini:/usr/local/etc/php/conf.d/custom.ini"
+    entrypoint: ["/bin/bash", "/usr/local/bin/wp-runtime-entrypoint.sh"]
     command: ["php-fpm"]
     networks:
       - default
 
   nginx:
     image: nginx:latest
-    container_name: "${_NW_DEV_PROJECT_NAME:?}-nginx"
+    container_name: "${_WPR_PROJECT_NAME:?}-nginx"
     restart: "no"
     depends_on:
       - wordpress
     environment:
       NGINX_ENTRYPOINT_QUIET_LOGS: 1
       NGINX_ENVSUBST_OUTPUT_DIR: "/etc/nginx/sites-enabled"
-      SERVER_HOST: "${NW_DEV_WEBSERVER__HOSTNAME:-localhost}"
-      SERVER_PORT: "${NW_DEV_WEBSERVER__PORT:-8080}"
-      SERVER_PORT_SSL: "${NW_DEV_WEBSERVER__PORT_SSL:-8443}"
+      SERVER_HOST: "${WPR_WEBSERVER__HOSTNAME:-localhost}"
+      SERVER_PORT: "${WPR_WEBSERVER__PORT:-8080}"
+      SERVER_PORT_SSL: "${WPR_WEBSERVER__PORT_SSL:-8443}"
     volumes:
-      - "$_NW_DEV_DIR/docker/nginx/nginx.conf:/etc/nginx/nginx.conf"
-      - "$_NW_DEV_DIR/docker/nginx/fastcgi_params:/etc/nginx/fastcgi_params"
-      - "$_NW_DEV_DIR/docker/nginx/conf.d:/etc/nginx/conf.d"
-      - "$_NW_DEV_DIR/docker/nginx/sites-available:/etc/nginx/sites-available"
-      - "$_NW_DEV_DIR/docker/nginx/sites-enabled:/etc/nginx/sites-enabled"
-      - "$_NW_DEV_DIR/docker/nginx/snippets:/etc/nginx/snippets"
-      - "$_NW_DEV_DIR/docker/nginx/ssl:/etc/nginx/ssl"
-      - "$_NW_DEV_DIR/docker/nginx/templates/default.conf.template:/etc/nginx/templates/default.conf.template"
+      - "$_WPR_DIR/docker/nginx/nginx.conf:/etc/nginx/nginx.conf"
+      - "$_WPR_DIR/docker/nginx/fastcgi_params:/etc/nginx/fastcgi_params"
+      - "$_WPR_DIR/docker/nginx/conf.d:/etc/nginx/conf.d"
+      - "$_WPR_DIR/docker/nginx/sites-available:/etc/nginx/sites-available"
+      - "$_WPR_DIR/docker/nginx/sites-enabled:/etc/nginx/sites-enabled"
+      - "$_WPR_DIR/docker/nginx/snippets:/etc/nginx/snippets"
+      - "$_WPR_DIR/docker/nginx/ssl:/etc/nginx/ssl"
+      - "$_WPR_DIR/docker/nginx/templates/default.conf.template:/etc/nginx/templates/default.conf.template"
     ports:
-      - "${NW_DEV_WEBSERVER__PORT:-8080}:${NW_DEV_WEBSERVER__PORT:-8080}"
-      - "${NW_DEV_WEBSERVER__PORT_SSL:-8443}:${NW_DEV_WEBSERVER__PORT_SSL:-8443}"
+      - "${WPR_WEBSERVER__PORT:-8080}:${WPR_WEBSERVER__PORT:-8080}"
+      - "${WPR_WEBSERVER__PORT_SSL:-8443}:${WPR_WEBSERVER__PORT_SSL:-8443}"
     command: ["nginx-debug", "-g", "daemon off;"]
     networks:
       - default
 
   mariadb:
-    image: "mariadb:${NW_DEV_MARIADB__VERSION:-10.11}"
-    container_name: "${_NW_DEV_PROJECT_NAME:?}-mariadb"
+    image: "mariadb:${WPR_MARIADB__VERSION:-10.11}"
+    container_name: "${_WPR_PROJECT_NAME:?}-mariadb"
     restart: "no"
     environment:
-      MARIADB_ROOT_PASSWORD: "${NW_DEV_MARIADB__ROOT_PASSWORD:-root}"
+      MARIADB_ROOT_PASSWORD: "${WPR_MARIADB__ROOT_PASSWORD:-root}"
       MARIADB_ROOT_HOST: "%"
       MARIADB_INITDB_SKIP_TZINFO: 1
-      MARIADB_USER: "${NW_DEV_WORDPRESS__DB_USER:-user}"
-      MARIADB_PASSWORD: "${NW_DEV_WORDPRESS__DB_PASSWORD:-pass}"
-      MARIADB_DATABASE: "${NW_DEV_WORDPRESS__DB_NAME:-wordpress}"
+      MARIADB_USER: "${WPR_WORDPRESS__DB_USER:-user}"
+      MARIADB_PASSWORD: "${WPR_WORDPRESS__DB_PASSWORD:-pass}"
+      MARIADB_DATABASE: "${WPR_WORDPRESS__DB_NAME:-wordpress}"
     ports:
-      - "${NW_DEV_MARIADB__PORT:-3306}:3306"
+      - "${WPR_MARIADB__PORT:-3306}:3306"
     command: ["mysqld", "--innodb-flush-method=fsync"]
     networks:
       - default

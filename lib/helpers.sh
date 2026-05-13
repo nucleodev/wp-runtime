@@ -1,6 +1,6 @@
 # Prevent the script from being loaded more than once
-[[ -n "${__NW_DEV_LIB_HELPERS_LOADED:-}" ]] && return 0
-__NW_DEV_LIB_HELPERS_LOADED=1
+[[ -n "${__WPR_LIB_HELPERS_LOADED:-}" ]] && return 0
+__WPR_LIB_HELPERS_LOADED=1
 
 ###
 ## Check whether a value is true
@@ -117,9 +117,9 @@ export -f check_dependency
 ## - Use "__" to separate YAML levels.
 ##
 ## Exemplos:
-##   ".image_tag" com prefixo "NW_DEV_" resulta em "NW_DEV_IMAGE__TAG".
-##   ".image.tag" com prefixo "NW_DEV_" resulta em "NW_DEV_IMAGE__TAG".
-##   ".image.php_version" com prefixo "NW_DEV_" resulta em "NW_DEV_IMAGE__PHP_VERSION".
+##   ".image_tag" com prefixo "WPR_" resulta em "WPR_IMAGE__TAG".
+##   ".image.tag" com prefixo "WPR_" resulta em "WPR_IMAGE__TAG".
+##   ".image.php_version" com prefixo "WPR_" resulta em "WPR_IMAGE__PHP_VERSION".
 ###
 yaml_path_to_env_name() {
     local yaml_path="${1:-}"

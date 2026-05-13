@@ -1,9 +1,9 @@
 // https://usage.jdx.dev/spec/reference/
 // https://usage.jdx.dev/spec/reference/cmd/
-name "WordPress Env"
-bin "nw-dev"
+name "WP Runtime"
+bin "wpr"
 about "Commands for starting a development environment for WordPress plugins and themes"
-version "1.0.0"
+version "0.1.0"
 author "NúcleoGov"
 
 flag "-v --version" help="Show the application version"
@@ -20,11 +20,11 @@ cmd "image:build" help="Build a website development image for specific PHP and N
     arg "[build-args]" var=#true help="Arguments for \"docker buildx bake\""
 }
 
-cmd "image:clear" help="Remove all legacy runtime images" {
+cmd "image:clear" help="Remove all WP Runtime images" {
     flag "-f --force" help="Apply \"-f\" to the Docker removal command" default="no"
 }
 
-cmd "image:list" help="List all legacy runtime images" {
+cmd "image:list" help="List all WP Runtime images" {
     alias "image:ls"
 }
 

@@ -1,5 +1,5 @@
-# List all legacy runtime images
+# List all WP Runtime images
 docker images \
-    -f "reference=example-org/wordpress-image" \
-    -f "reference=*/example-org/wordpress-image" \
+    -f "reference=nucleodev/wp-runtime" \
+    -f "reference=*/nucleodev/wp-runtime" \
     --format "table {{.Repository}}:{{.Tag}}\t{{.ID}}\t{{.Size}}"

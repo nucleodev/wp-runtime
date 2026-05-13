@@ -4,11 +4,11 @@ group "default" {
     ]
 }
 
-variable "_NW_DEV_IMAGE_NAME" {
+variable "_WPR_IMAGE_NAME" {
     type    = string
     validation {
-        condition     = _NW_DEV_IMAGE_NAME != ""
-        error_message = "_NW_DEV_IMAGE_NAME is required."
+        condition     = _WPR_IMAGE_NAME != ""
+        error_message = "_WPR_IMAGE_NAME is required."
     }
 }
 
@@ -20,11 +20,11 @@ variable "IMAGE_TAG" {
     }
 }
 
-variable "_NW_DEV_VERSION" {
+variable "_WPR_VERSION" {
     type    = string
     validation {
-        condition     = _NW_DEV_VERSION != ""
-        error_message = "_NW_DEV_VERSION is required."
+        condition     = _WPR_VERSION != ""
+        error_message = "_WPR_VERSION is required."
     }
 }
 
@@ -57,13 +57,13 @@ target "wordpress" {
     dockerfile = "Dockerfile"
 
     args = {
-        BUILDER_VERSION = _NW_DEV_VERSION
+        BUILDER_VERSION = _WPR_VERSION
         PHP_VERSION = PHP_VERSION
         NODE_VERSION = NODE_VERSION
         INCLUDE_SQLSRV = INCLUDE_SQLSRV
     }
 
     tags = [
-        "${_NW_DEV_IMAGE_NAME}:${IMAGE_TAG}",
+        "${_WPR_IMAGE_NAME}:${IMAGE_TAG}",
     ]
 }

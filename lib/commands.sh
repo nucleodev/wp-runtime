@@ -1,6 +1,6 @@
 # Prevent the script from being loaded more than once
-[[ -n "${__NW_DEV_LIB_COMMANDS_LOADED:-}" ]] && return 0
-__NW_DEV_LIB_COMMANDS_LOADED=1
+[[ -n "${__WPR_LIB_COMMANDS_LOADED:-}" ]] && return 0
+__WPR_LIB_COMMANDS_LOADED=1
 
 resolve_command() {
     local input_command="$1"
@@ -14,7 +14,7 @@ resolve_command() {
 
     # Primeiro tenta encontrar um comando com o mesmo nome informado
     resolved_command="$(
-        usage generate json -f "$_NW_DEV_USAGE_SPEC_PATH" \
+        usage generate json -f "$_WPR_USAGE_SPEC_PATH" \
             | jq -r --arg command "$input_command" '
                 .cmd.subcommands
                 | if has($command) then $command else empty end
@@ -28,7 +28,7 @@ resolve_command() {
 
     # If the name is not found, look for a command with this alias
     resolved_command="$(
-        usage generate json -f "$_NW_DEV_USAGE_SPEC_PATH" \
+        usage generate json -f "$_WPR_USAGE_SPEC_PATH" \
             | jq -r --arg command "$input_command" '
                 .cmd.subcommands
                 | to_entries[]
@@ -53,7 +53,7 @@ export -f resolve_command
 resolve_command_alias() {
     local input_command="$1"
 
-    usage generate json -f "$_NW_DEV_USAGE_SPEC_PATH" \
+    usage generate json -f "$_WPR_USAGE_SPEC_PATH" \
         | jq -r --arg command "$input_command" '
             .cmd.subcommands
             | to_entries[]

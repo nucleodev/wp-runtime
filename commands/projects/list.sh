@@ -1,10 +1,10 @@
 # List resolved projects and services in the current environment
 
-requires_nw_project
+requires_wpr_project
 
 model_file="$(mktemp)"
 trap 'rm -f "$model_file"' EXIT
-build_nw_dev_model_file "$model_file"
+build_wpr_model_file "$model_file"
 
 output_format="${usage_format:-table}"
 
@@ -35,7 +35,7 @@ jq -r '
                 .kind,
                 .host_path,
                 .container_path,
-                (if .has_nw_dev_yml then "yes" else "no" end),
+                (if .has_wp_runtime_yml then "yes" else "no" end),
                 .dev_source,
                 services_label
             ])

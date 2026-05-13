@@ -7,22 +7,22 @@
 # With "bake", the build uses docker-compose.yml build definitions without that behavior.
 ##
 
-requires_nw_project
-load_nw_dev_runtime_env "$_NW_DEV_CONFIG_FILE" "$_NW_DEV_DEFAULT_CONFIG_FILE"
+requires_wpr_project
+load_wpr_runtime_env "$_WPR_CONFIG_FILE" "$_WPR_DEFAULT_CONFIG_FILE"
 
 # Run the build in this project context
-cd "$_NW_DEV_DIR/docker" || exit 1
+cd "$_WPR_DIR/docker" || exit 1
 
-export PHP_VERSION="${usage_php:-${NW_DEV_RUNTIME__PHP_VERSION:?--php é obrigatório}}"
-export NODE_VERSION="${usage_node:-${NW_DEV_RUNTIME__NODE_VERSION:?--node é obrigatório}}"
+export PHP_VERSION="${usage_php:-${WPR_RUNTIME__PHP_VERSION:?--php é obrigatório}}"
+export NODE_VERSION="${usage_node:-${WPR_RUNTIME__NODE_VERSION:?--node é obrigatório}}"
 
 if is_true "${usage_include_sqlsrv:-}" >/dev/null 2>&1; then
     export INCLUDE_SQLSRV="yes"
 else
-    export INCLUDE_SQLSRV="${NW_DEV_RUNTIME__INCLUDE_SQLSRV:-no}"
+    export INCLUDE_SQLSRV="${WPR_RUNTIME__INCLUDE_SQLSRV:-no}"
 fi
 
-export IMAGE_TAG="${usage_tag_name:-${NW_DEV_RUNTIME__IMAGE_TAG:-$(generate_nw_image_tag "$PHP_VERSION" "$NODE_VERSION" "$INCLUDE_SQLSRV")}}"
+export IMAGE_TAG="${usage_tag_name:-${WPR_RUNTIME__IMAGE_TAG:-$(generate_wpr_image_tag "$PHP_VERSION" "$NODE_VERSION" "$INCLUDE_SQLSRV")}}"
 
 declare -a build_args
 eval "build_args=(${usage_build_args:-})"

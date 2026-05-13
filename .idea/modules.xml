@@ -2,7 +2,7 @@
 <project version="4">
   <component name="ProjectModuleManager">
     <modules>
-      <module fileurl="file://$PROJECT_DIR$/.idea/nw-dev.iml" filepath="$PROJECT_DIR$/.idea/nw-dev.iml" />
+      <module fileurl="file://$PROJECT_DIR$/.idea/wp-runtime.iml" filepath="$PROJECT_DIR$/.idea/wp-runtime.iml" />
     </modules>
   </component>
 </project>

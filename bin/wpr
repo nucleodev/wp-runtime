@@ -1,27 +1,27 @@
 #!/usr/bin/env bash
-#USAGE include file="../nw-dev.usage.kdl"
+#USAGE include file="../wpr.usage.kdl"
 
 set -euo pipefail
 
-export _NW_DEV_VERSION="0.1.0"
+export _WPR_VERSION="0.1.0"
 
 export USAGE_LOG="${USAGE_LOG:-error}"
 
 # Directory containing this script
-_NW_DEV_BIN="$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")"
-_NW_DEV_DIR="$(cd "$_NW_DEV_BIN/.." && pwd)"
-export _NW_DEV_DIR
+_WPR_BIN="$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")"
+_WPR_DIR="$(cd "$_WPR_BIN/.." && pwd)"
+export _WPR_DIR
 
-export _NW_DEV_USAGE_SPEC_PATH="$_NW_DEV_DIR/nw-dev.usage.kdl"
-export _NW_DEV_DEFAULT_CONFIG_FILE="$_NW_DEV_DIR/configs/defaults.yml"
+export _WPR_USAGE_SPEC_PATH="$_WPR_DIR/wpr.usage.kdl"
+export _WPR_DEFAULT_CONFIG_FILE="$_WPR_DIR/configs/defaults.yml"
 
-export _NW_DEV_IMAGE_NAME="example-org/wordpress-image"
+export _WPR_IMAGE_NAME="nucleodev/wp-runtime"
 
-source "$_NW_DEV_DIR/lib/helpers.sh"
-source "$_NW_DEV_DIR/lib/docker.sh"
-source "$_NW_DEV_DIR/lib/commands.sh"
-source "$_NW_DEV_DIR/lib/project.sh"
-source "$_NW_DEV_DIR/lib/manifest.sh"
+source "$_WPR_DIR/lib/helpers.sh"
+source "$_WPR_DIR/lib/docker.sh"
+source "$_WPR_DIR/lib/commands.sh"
+source "$_WPR_DIR/lib/project.sh"
+source "$_WPR_DIR/lib/manifest.sh"
 
 ##
 # Check whether required dependencies are installed.
@@ -48,26 +48,26 @@ fi
 # Rerun this script through usage to load the spec and make the environment variables
 # from usage available to commands.
 ##
-run_nw_dev() {
-    local nw_dev_pwd
-    nw_dev_pwd="$(pwd)"
-    export _NW_DEV_PWD="$nw_dev_pwd"
+run_wpr() {
+    local wpr_pwd
+    wpr_pwd="$(pwd)"
+    export _WPR_PWD="$wpr_pwd"
 
     (
-        cd "$_NW_DEV_DIR" || exit 1
-        exec usage exec bash "$_NW_DEV_DIR/bin/nw-dev" "$@"
+        cd "$_WPR_DIR" || exit 1
+        exec usage exec bash "$_WPR_DIR/bin/wpr" "$@"
     )
 }
 
 ##
 # Identify the root of a WordPress project.
 ##
-get_wp_project_root() {
+get_wpr_project_root() {
     local project_root="$1"
     local required="${2:-}"
 
     while [[ "$project_root" != "/" ]]; do
-        if [[ -f "$project_root/nw-dev.yml" || -f "$project_root/nw-dev.yaml" ]]; then
+        if [[ -f "$project_root/wp-runtime.yml" || -f "$project_root/wp-runtime.yaml" ]]; then
             echo "$project_root"
             return 0
         fi
@@ -77,15 +77,15 @@ get_wp_project_root() {
 
     if is_true "$required"; then
         echo "Não foi possível encontrar um arquivo de configuração neste diretório ou em qualquer diretório pai. Você está no diretório correto?" >&2
-        echo "Nomes de arquivos suportados: nw-dev.yml, nw-dev.yaml" >&2
+        echo "Nomes de arquivos suportados: wp-runtime.yml, wp-runtime.yaml" >&2
         return 1
     fi
 }
 
 # Check whether usage is loaded; otherwise rerun this script through usage.
-if [[ "${_NW_DEV_USAGE_BOOTSTRAPPED:-}" != "1" ]]; then
-    export _NW_DEV_USAGE_BOOTSTRAPPED="1"
-    run_nw_dev "$@"
+if [[ "${_WPR_USAGE_BOOTSTRAPPED:-}" != "1" ]]; then
+    export _WPR_USAGE_BOOTSTRAPPED="1"
+    run_wpr "$@"
     exit $?
 fi
 
@@ -93,17 +93,17 @@ fi
 ## From this point, usage is loaded and its environment variables are available. ###############
 ########################################################################################################################
 
-# Return to the directory from which nw-dev was originally invoked
-cd "${_NW_DEV_PWD:-$PWD}" || exit 1
-unset _NW_DEV_PWD || true
+# Return to the directory from which wpr was originally invoked
+cd "${_WPR_PWD:-$PWD}" || exit 1
+unset _WPR_PWD || true
 
 if [[ $# -eq 0 ]]; then
-    run_nw_dev --help
+    run_wpr --help
     exit $?
 fi
 
 if [[ "${usage_version:-}" == "true" ]]; then
-    echo "$_NW_DEV_VERSION"
+    echo "$_WPR_VERSION"
     exit 0
 fi
 
@@ -115,32 +115,32 @@ if ! command="$(resolve_command "$input_command")"; then
 fi
 
 # Convert the command name to the corresponding script path. For example, "project:build" becomes "project/build.sh".
-command_script="$_NW_DEV_DIR/commands/${command//:/\/}.sh"
+command_script="$_WPR_DIR/commands/${command//:/\/}.sh"
 if [[ ! -f "$command_script" ]]; then
     echo "Comando desconhecido: $command" >&2
     exit 2
 fi
 
 # Current project information
-_NW_DEV_PROJECT_ROOT="$(get_wp_project_root "$PWD")"
-export _NW_DEV_PROJECT_ROOT
+_WPR_PROJECT_ROOT="$(get_wpr_project_root "$PWD")"
+export _WPR_PROJECT_ROOT
 
-if [[ -z "${_NW_DEV_CONFIG_FILE:-}" ]]; then
-    if [[ -n "$_NW_DEV_PROJECT_ROOT" ]] && [[ -f "$_NW_DEV_PROJECT_ROOT/nw-dev.yml" || -f "$_NW_DEV_PROJECT_ROOT/nw-dev.yaml" ]]; then
-        if [[ -f "$_NW_DEV_PROJECT_ROOT/nw-dev.yml" ]]; then
-            _NW_DEV_CONFIG_FILE="$_NW_DEV_PROJECT_ROOT/nw-dev.yml"
+if [[ -z "${_WPR_CONFIG_FILE:-}" ]]; then
+    if [[ -n "$_WPR_PROJECT_ROOT" ]] && [[ -f "$_WPR_PROJECT_ROOT/wp-runtime.yml" || -f "$_WPR_PROJECT_ROOT/wp-runtime.yaml" ]]; then
+        if [[ -f "$_WPR_PROJECT_ROOT/wp-runtime.yml" ]]; then
+            _WPR_CONFIG_FILE="$_WPR_PROJECT_ROOT/wp-runtime.yml"
         else
-            _NW_DEV_CONFIG_FILE="$_NW_DEV_PROJECT_ROOT/nw-dev.yaml"
+            _WPR_CONFIG_FILE="$_WPR_PROJECT_ROOT/wp-runtime.yaml"
         fi
     else
-        _NW_DEV_CONFIG_FILE=""
+        _WPR_CONFIG_FILE=""
     fi
 
-    export _NW_DEV_CONFIG_FILE
+    export _WPR_CONFIG_FILE
 fi
 
-_NW_DEV_PROJECT_NAME="${_NW_DEV_PROJECT_NAME:-$(get_nw_dev_project_name "$_NW_DEV_CONFIG_FILE" "$(basename -- "$_NW_DEV_PROJECT_ROOT")")}"
-export _NW_DEV_PROJECT_NAME
+_WPR_PROJECT_NAME="${_WPR_PROJECT_NAME:-$(get_wpr_project_name "$_WPR_CONFIG_FILE" "$(basename -- "$_WPR_PROJECT_ROOT")")}"
+export _WPR_PROJECT_NAME
 
 # System information
 USER_ID="$(id -u)"

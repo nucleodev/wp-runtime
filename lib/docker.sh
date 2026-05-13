@@ -1,6 +1,6 @@
 # Prevent the script from being loaded more than once
-[[ -n "${__NW_DEV_LIB_DOCKER_LOADED:-}" ]] && return 0
-__NW_DEV_LIB_DOCKER_LOADED=1
+[[ -n "${__WPR_LIB_DOCKER_LOADED:-}" ]] && return 0
+__WPR_LIB_DOCKER_LOADED=1
 
 ##
 # Check available Docker Compose executables and run the command with the one found.

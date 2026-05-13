@@ -128,13 +128,13 @@ COPY php/fpm/normal.conf /usr/local/etc/php-fpm.d/www.conf
 COPY php/custom.ini /usr/local/etc/php/conf.d/custom.ini
 
 ARG BUILDER_VERSION
-RUN chmod +x /usr/local/bin/legacy-runtime-entrypoint.sh \
-    && echo "${BUILDER_VERSION:?}" > /opt/legacy-runtime-builder-version.txt \
+RUN chmod +x /usr/local/bin/wp-runtime-entrypoint.sh \
+    && echo "${BUILDER_VERSION:?}" > /opt/wp-runtime-builder-version.txt \
 # Initialize the working directory
     && mkdir -p /var/www/html \
     && chown -R www-data:www-data /var/www
 
 VOLUME ["/var/www/html"]
-ENTRYPOINT ["/bin/bash", "/usr/local/bin/legacy-runtime-entrypoint.sh"]
+ENTRYPOINT ["/bin/bash", "/usr/local/bin/wp-runtime-entrypoint.sh"]
 CMD ["php-fpm"]
 WORKDIR /var/www/html
