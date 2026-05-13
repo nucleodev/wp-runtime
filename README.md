@@ -9,7 +9,7 @@ For development setup, local validation, and testing the package before publicat
 ## Installation
 
 ```bash
-MISE_GITHUB_TOKEN="<token>" mise use -g github:nucleodev/wp-runtime@latest
+mise use -g github:nucleodev/wp-runtime@latest
 ```
 
 # Configurar Autocomplete
@@ -103,6 +103,7 @@ Controls persistent local paths and additional projects loaded into the environm
 - `path_mappings.wordpress_root_dir`: local directory used as the WordPress root.
 - `path_mappings.uploads_dir`: local directory used for `wp-content/uploads`.
 - `path_mappings.mariadb_data_dir`: persistent local MariaDB directory.
+- `path_mappings.ssl_dir`: local directory storing automatically generated development SSL certificates.
 - `path_mappings.themes`: additional themes mounted in the environment.
 - `path_mappings.plugins`: additional plugins mounted in the environment.
 - `path_mappings.packages`: additional packages mounted in the environment.
@@ -222,6 +223,9 @@ The recommended convention is to keep generated directories under `.wp-runtime/`
 - `.wp-runtime/wordpress`
 - `.wp-runtime/uploads`
 - `.wp-runtime/mariadb`
+- `.wp-runtime/ssl`
+
+Development SSL certificates are automatically generated in this directory when the environment starts. The runtime prefers `mkcert` when available and falls back to `openssl`.
 
 ## Main commands
 

@@ -26,6 +26,7 @@ export WPR_MARIADB__PORT="$(jq -r '.mariadb.port' "$model_file")"
 export WPR_MARIADB__ROOT_PASSWORD="$(jq -r '.mariadb.root_password' "$model_file")"
 export WPR_ACTIVE_PROJECT__CONTAINER_PATH="$(jq -r '.active_project.container_path' "$model_file")"
 export WPR_ACTIVE_PROJECT__KIND="$(jq -r '.active_project.kind' "$model_file")"
+export WPR_SSL_DIR="$(jq -r '.paths.ssl_dir' "$model_file")"
 export WPR_SERVICES_JSON="$(build_wpr_services_payload_json "$model_file")"
 
 if ! check_docker_image "$_WPR_IMAGE_NAME:${WPR_RUNTIME__IMAGE_TAG:?}"; then

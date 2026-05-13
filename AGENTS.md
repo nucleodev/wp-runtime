@@ -26,6 +26,7 @@
 - `bin/wpr`, `mise-tasks/dev/setup.sh`, and `commands/image/clear.sh` use `set -euo pipefail`; preserve that pattern when editing similar executable scripts.
 - Files in `lib/` use loading guards (`__WPR_*_LOADED`) and export reusable functions; follow this pattern when extending existing libraries.
 - The consuming project configuration is read from `wp-runtime.yml|yaml`, optionally overridden by `wp-runtime.override.yml|yaml`, with `configs/defaults.yml` as fallback; preserve this hierarchy when changing configuration loading.
+- Local development SSL certificates must be generated in the consuming project under `.wp-runtime/ssl`, rather than tracked as repository artifacts.
 - Write documentation and code comments in English.
 - `.editorconfig` is the formatting reference:
   - general defaults: UTF-8, LF, final newline, four spaces, and a maximum width of 120;

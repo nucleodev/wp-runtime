@@ -4,6 +4,24 @@ check_dependency "dip" "mise use -g ruby@latest && mise use -g gem:dip@latest" "
 
 requires_wpr_project
 
+current_dir="$(pwd)"
+if [[ "$current_dir" == "$_WPR_PROJECT_ROOT" ]]; then
+    work_dir_rel_path=""
+elif [[ "$current_dir" == "$_WPR_PROJECT_ROOT"/* ]]; then
+    work_dir_rel_path="${current_dir#"$_WPR_PROJECT_ROOT"/}"
+else
+    work_dir_rel_path=""
+fi
+
+if [[ -n "$work_dir_rel_path" ]]; then
+    work_dir_suffix="/$work_dir_rel_path"
+else
+    work_dir_suffix=""
+fi
+
+export WORK_DIR_REL_PATH="$work_dir_rel_path"
+export WORK_DIR_SUFFIX="$work_dir_suffix"
+
 resolved_compose_file="$(mktemp --suffix=.yml)"
 resolved_dip_file="$(mktemp --suffix=.yml)"
 trap 'rm -f "$resolved_compose_file" "$resolved_dip_file"' EXIT

@@ -4,7 +4,7 @@ services:
     container_name: "${_WPR_PROJECT_NAME:?}-wordpress"
     restart: "no"
     user: "${USER_ID:?}:${GROUP_ID:?}"
-    working_dir: "${WPR_ACTIVE_PROJECT__CONTAINER_PATH:?}"
+    working_dir: "${WPR_ACTIVE_PROJECT__CONTAINER_PATH:?}${WORK_DIR_SUFFIX:-}"
     depends_on:
       - mariadb
     environment:
@@ -49,10 +49,8 @@ services:
       - "$_WPR_DIR/docker/nginx/nginx.conf:/etc/nginx/nginx.conf"
       - "$_WPR_DIR/docker/nginx/fastcgi_params:/etc/nginx/fastcgi_params"
       - "$_WPR_DIR/docker/nginx/conf.d:/etc/nginx/conf.d"
-      - "$_WPR_DIR/docker/nginx/sites-available:/etc/nginx/sites-available"
-      - "$_WPR_DIR/docker/nginx/sites-enabled:/etc/nginx/sites-enabled"
       - "$_WPR_DIR/docker/nginx/snippets:/etc/nginx/snippets"
-      - "$_WPR_DIR/docker/nginx/ssl:/etc/nginx/ssl"
+      - "$WPR_SSL_DIR:/etc/nginx/ssl"
       - "$_WPR_DIR/docker/nginx/templates/default.conf.template:/etc/nginx/templates/default.conf.template"
     ports:
       - "${WPR_WEBSERVER__PORT:-8080}:${WPR_WEBSERVER__PORT:-8080}"

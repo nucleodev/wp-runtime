@@ -41,6 +41,46 @@ generate_wpr_image_tag() {
 }
 export -f generate_wpr_image_tag
 
+ensure_wpr_local_ssl() {
+    local ssl_dir="${1:-}"
+    local hostname="${2:-localhost}"
+    local cert_file
+    local key_file
+
+    if [[ -z "$ssl_dir" ]]; then
+        echo "Uso: ensure_wpr_local_ssl <ssl_dir> [hostname]" >&2
+        return 2
+    fi
+
+    cert_file="$ssl_dir/self-signed.crt"
+    key_file="$ssl_dir/self-signed.key"
+
+    mkdir -p "$ssl_dir"
+
+    if [[ -f "$cert_file" && -f "$key_file" ]]; then
+        return 0
+    fi
+
+    rm -f "$cert_file" "$key_file"
+
+    if command -v mkcert >/dev/null 2>&1; then
+        mkcert -cert-file "$cert_file" -key-file "$key_file" "$hostname" localhost 127.0.0.1 >/dev/null 2>&1
+    else
+        check_dependency "openssl" "Instale o openssl na sua máquina para gerar SSL local automaticamente" "exit"
+
+        openssl req -x509 -nodes -newkey rsa:2048 \
+            -keyout "$key_file" \
+            -out "$cert_file" \
+            -days 3650 \
+            -subj "/CN=$hostname" \
+            -addext "subjectAltName=DNS:$hostname,DNS:localhost,IP:127.0.0.1" >/dev/null 2>&1
+    fi
+
+    chmod 600 "$key_file"
+    chmod 644 "$cert_file"
+}
+export -f ensure_wpr_local_ssl
+
 load_wpr_runtime_env() {
     local config_file="${1:-}"
     local defaults_file="${2:-}"

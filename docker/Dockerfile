@@ -11,6 +11,7 @@ ENV DEBIAN_FRONTEND=noninteractive \
     YARN_CACHE_FOLDER=/tmp/yarn-cache \
     XDG_CONFIG_HOME=/tmp/.config \
     XDG_CACHE_HOME=/tmp/.cache \
+    COREPACK_HOME=/tmp/.cache/node/corepack \
     HOME=/tmp \
     PATH="/usr/local/share/composer/vendor/bin:/usr/local/share/npm-global/bin:${PATH}"
 
@@ -86,6 +87,9 @@ ARG NODE_VERSION
 RUN install -d -m 1777 \
         /tmp/.config \
         /tmp/.cache \
+        /tmp/.cache/node \
+        /tmp/.cache/node/corepack \
+        /tmp/.cache/node/corepack/v1 \
         /tmp/npm-cache \
         /tmp/yarn-cache \
         /tmp/composer-cache \
