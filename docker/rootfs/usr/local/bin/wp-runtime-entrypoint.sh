@@ -14,18 +14,6 @@ start_proxy_services() {
     fi
 }
 
-run_hook_scripts() {
-    local hook_stage="${1:-}"
-    local script_path
-
-    if [[ -d /wp-runtime-entrypoint.d && -n "$(ls "/wp-runtime-entrypoint.d/${hook_stage}-"*.sh 2>/dev/null)" ]]; then
-        for script_path in "/wp-runtime-entrypoint.d/${hook_stage}-"*.sh; do
-            echo "* Carregando script $script_path"
-            source "$script_path"
-        done
-    fi
-}
-
 run_dev_services() {
     local services_json="${WPR_SERVICES_JSON:-[]}"
     local service_payload
@@ -69,19 +57,16 @@ if [[ -z "${1:-}" || "$1" == "php-fpm" ]]; then
     echo "-- Yarn Version: $(yarn -v)"
     echo
 
-    run_hook_scripts before
-
-    if [[ ! -d "${WORDPRESS_ROOT:-/var/www/html}" ]]; then
-        echo "Diretório do WordPress não encontrado em ${WORDPRESS_ROOT:-/var/www/html}" >&2
+    if [[ ! -d /var/www/html ]]; then
+        echo "Diretório do WordPress não encontrado em /var/www/html" >&2
         exit 1
     fi
 
     start_proxy_services
 
-    cd "${WORDPRESS_ROOT:-/var/www/html}" && bash /usr/local/bin/docker-entrypoint.sh php-fpm &
+    cd /var/www/html && bash /usr/local/bin/docker-entrypoint.sh php-fpm &
 
     run_dev_services
-    run_hook_scripts after
 
     wait
 else
