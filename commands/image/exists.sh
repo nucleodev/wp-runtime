@@ -29,7 +29,7 @@ fi
 
 # Check that the image was built with the same builder version to avoid incompatibilities
 if [[ "$_WPR_VERSION" != "$current_builder_version" ]]; then
-    echo "A imagem \"$image_ref\" existe mas não é compatível com a versão \"$_WPR_VERSION\" do WP Runtime" >&2
+    echo "A imagem \"$image_ref\" existe mas não é compatível com a versão $_WPR_VERSION do WP Runtime" >&2
     exit 1
 fi
 

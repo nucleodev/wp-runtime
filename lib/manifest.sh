@@ -68,7 +68,6 @@ prepare_wpr_host_paths() {
         . as $manifest
         | [
             $manifest.paths.wordpress_root_dir,
-            $manifest.paths.uploads_dir,
             $manifest.paths.mariadb_data_dir,
             $manifest.paths.ssl_dir,
             ($manifest.paths.wordpress_root_dir + "/wp-content/uploads")
@@ -484,7 +483,6 @@ write_wpr_manifest() {
     local project_name
     local project_container_path
     local wordpress_root_dir
-    local uploads_dir
     local mariadb_data_dir
     local ssl_dir
     local detect_enabled
@@ -541,9 +539,7 @@ write_wpr_manifest() {
     project_container_path="$(get_wpr_container_path "$project_kind" "$project_slug")"
 
     wordpress_root_dir="$(resolve_wpr_path "$config_dir" "$(read_wpr_merged_value '.path_mappings.wordpress_root_dir' "$config_file" "$override_file" "$defaults_file" './.wp-runtime/wordpress')")"
-    uploads_dir="$(resolve_wpr_path "$config_dir" "$(read_wpr_merged_value '.path_mappings.uploads_dir' "$config_file" "$override_file" "$defaults_file" './.wp-runtime/uploads')")"
     mariadb_data_dir="$(resolve_wpr_path "$config_dir" "$(read_wpr_merged_value '.path_mappings.mariadb_data_dir' "$config_file" "$override_file" "$defaults_file" './.wp-runtime/mariadb')")"
-
     ssl_dir="$(resolve_wpr_path "$config_dir" "$(read_wpr_merged_value '.path_mappings.ssl_dir' "$config_file" "$override_file" "$defaults_file" './.wp-runtime/ssl')")"
 
     detect_enabled="$(read_wpr_merged_value '.dev.detect.enabled' "$config_file" "$override_file" "$defaults_file" 'true')"
@@ -744,7 +740,6 @@ write_wpr_manifest() {
         --arg config_file "$config_file" \
         --arg override_config_file "$override_file" \
         --arg wordpress_root_dir "$wordpress_root_dir" \
-        --arg uploads_dir "$uploads_dir" \
         --arg mariadb_data_dir "$mariadb_data_dir" \
         --arg ssl_dir "$ssl_dir" \
         --argjson runtime "$runtime_json" \
@@ -768,7 +763,6 @@ write_wpr_manifest() {
             mariadb: $mariadb,
             paths: {
                 wordpress_root_dir: $wordpress_root_dir,
-                uploads_dir: $uploads_dir,
                 mariadb_data_dir: $mariadb_data_dir,
                 ssl_dir: $ssl_dir
             },

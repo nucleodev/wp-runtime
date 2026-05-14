@@ -29,8 +29,9 @@ export WPR_ACTIVE_PROJECT__KIND="$(jq -r '.active_project.kind' "$model_file")"
 export WPR_SSL_DIR="$(jq -r '.paths.ssl_dir' "$model_file")"
 export WPR_SERVICES_JSON="$(build_wpr_services_payload_json "$model_file")"
 
-if ! check_docker_image "$_WPR_IMAGE_NAME:${WPR_RUNTIME__IMAGE_TAG:?}"; then
-    echo "Imagem \"$_WPR_IMAGE_NAME:$WPR_RUNTIME__IMAGE_TAG\" não encontrada. Executando build..."
+if ! current_builder_version="$(get_docker_image_builder_version "$_WPR_IMAGE_NAME:${WPR_RUNTIME__IMAGE_TAG:?}" 2>/dev/null)" \
+    || [[ "$_WPR_VERSION" != "$current_builder_version" ]]; then
+    echo "Imagem \"$_WPR_IMAGE_NAME:$WPR_RUNTIME__IMAGE_TAG\" não encontrada ou não compatível com a versão $_WPR_VERSION do WP Runtime. Executando build..."
 
     image_build_args=(
         image:build
@@ -39,15 +40,16 @@ if ! check_docker_image "$_WPR_IMAGE_NAME:${WPR_RUNTIME__IMAGE_TAG:?}"; then
         --tag-name "${WPR_RUNTIME__IMAGE_TAG:?}"
     )
 
-    if is_true "${WPR_RUNTIME__INCLUDE_SQLSRV:-no}"; then
+    if is_true "${WPR_RUNTIME__INCLUDE_SQLSRV:-}"; then
         image_build_args+=(--include-sqlsrv)
     fi
 
     run_wpr "${image_build_args[@]}"
 fi
 
-if ! check_docker_image "$_WPR_IMAGE_NAME:${WPR_RUNTIME__IMAGE_TAG:?}"; then
-    echo "Falha ao encontrar ou construir a imagem \"$_WPR_IMAGE_NAME:$WPR_RUNTIME__IMAGE_TAG\"." >&2
+if ! current_builder_version="$(get_docker_image_builder_version "$_WPR_IMAGE_NAME:${WPR_RUNTIME__IMAGE_TAG:?}" 2>/dev/null)" \
+    || [[ "$_WPR_VERSION" != "$current_builder_version" ]]; then
+    echo "Falha ao construir a imagem \"$_WPR_IMAGE_NAME:$WPR_RUNTIME__IMAGE_TAG\"." >&2
     exit 1
 fi
 
@@ -112,8 +114,7 @@ build_wpr_override() {
         ($m.mapped_projects | map(select(.container_path | startswith("/var/www/html/")))) as $webMapped |
         ($m.mapped_projects | map(select(.container_path | startswith("/var/www/packages/")))) as $packageMapped |
         ([
-            ($m.paths.wordpress_root_dir + ":/var/www/html"),
-            ($m.paths.uploads_dir + ":/var/www/html/wp-content/uploads")
+            ($m.paths.wordpress_root_dir + ":/var/www/html")
         ]
         + (if $activeInWeb then [($m.active_project.host_path + ":" + $m.active_project.container_path)] else [] end)
         + ($webMapped | map(.host_path + ":" + .container_path))) as $webVolumes |

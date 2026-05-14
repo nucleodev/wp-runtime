@@ -24,9 +24,10 @@ mariadb:
   port: 3306
   root_password: root
 
-#path_mappings:
-#  wordpress_root_dir: "./.wp-runtime/wordpress"
-#  mariadb_data_dir: "./.wp-runtime/mariadb"
+path_mappings:
+  wordpress_root_dir: "./.wp-runtime/wordpress"
+  mariadb_data_dir: "./.wp-runtime/mariadb"
+  ssl_dir: "./.wp-runtime/ssl"
 
 dev:
   detect:

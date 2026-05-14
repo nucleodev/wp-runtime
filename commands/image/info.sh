@@ -38,13 +38,16 @@ add_command_for_field() {
     local field_label="$2"
     local field_command="$3"
 
-    if [[ "$field" == "$field_name" ]]; then
-        command+="$field_command"$'\n'
-    elif [[ "$field" == "all" ]]; then
+    if [[ "$field" == "all" ]]; then
         command+="printf '%s: %s\n' '$field_label' \"\$($field_command)\""$'\n'
+    elif [[ "$field" == "$field_name" ]]; then
+        command+="$field_command"$'\n'
     fi
 }
 
+add_command_for_field "image-ref" "Image Ref" "echo $image_ref"
+add_command_for_field "image-name" "Image Name" "echo $_WPR_IMAGE_NAME"
+add_command_for_field "image-tag" "Image Tag" "echo $IMAGE_TAG"
 add_command_for_field "build" "Build Version" "echo \${WP_RUNTIME_VERSION:-unknown}"
 add_command_for_field "build" "Build Date" "echo \${WP_RUNTIME_BUILD_DATE:-unknown}"
 add_command_for_field "php" "PHP Version" "php -r 'echo PHP_VERSION;'"
