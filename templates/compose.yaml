@@ -2,7 +2,7 @@ services:
   wordpress:
     image: "${_WPR_IMAGE_NAME:?}:${WPR_RUNTIME__IMAGE_TAG:?}"
     container_name: "${_WPR_PROJECT_NAME:?}-wordpress"
-    restart: "no"
+    restart: "${WPR_RUNTIME__RESTART:-no}"
     user: "${USER_ID:?}:${GROUP_ID:?}"
     working_dir: "${WPR_ACTIVE_PROJECT__CONTAINER_PATH:?}${WORK_DIR_SUFFIX:-}"
     depends_on:
@@ -36,7 +36,7 @@ services:
   nginx:
     image: nginx:latest
     container_name: "${_WPR_PROJECT_NAME:?}-nginx"
-    restart: "no"
+    restart: "${WPR_RUNTIME__RESTART:-no}"
     depends_on:
       - wordpress
     environment:
@@ -63,7 +63,7 @@ services:
   mariadb:
     image: "mariadb:${WPR_MARIADB__VERSION:-10.11}"
     container_name: "${_WPR_PROJECT_NAME:?}-mariadb"
-    restart: "no"
+    restart: "${WPR_RUNTIME__RESTART:-no}"
     environment:
       MARIADB_ROOT_PASSWORD: "${WPR_MARIADB__ROOT_PASSWORD:-root}"
       MARIADB_ROOT_HOST: "%"

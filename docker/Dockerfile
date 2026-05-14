@@ -131,9 +131,23 @@ COPY rootfs /
 COPY php/fpm/normal.conf /usr/local/etc/php-fpm.d/www.conf
 COPY php/custom.ini /usr/local/etc/php/conf.d/custom.ini
 
-ARG BUILDER_VERSION
+ARG BUILD_VERSION
+ARG BUILD_DATE
+
+LABEL org.opencontainers.image.title="WP Runtime" \
+      org.opencontainers.image.version="$BUILD_VERSION" \
+      org.opencontainers.image.created="$BUILD_DATE"
+
+ENV WP_RUNTIME_VERSION="$BUILD_VERSION" \
+    WP_RUNTIME_BUILD_DATE="$BUILD_DATE"
+
 RUN chmod +x /usr/local/bin/wp-runtime-entrypoint.sh \
-    && echo "${BUILDER_VERSION:?}" > /opt/wp-runtime-builder-version.txt \
+# Save build information
+    && mkdir -p /usr/local/share/wp-runtime \
+    && printf '%s\n' \
+        "WP_RUNTIME_VERSION=\"$BUILD_VERSION\"" \
+        "WP_RUNTIME_BUILD_DATE=\"$BUILD_DATE\"" \
+        > /usr/local/share/wp-runtime/build-info.env \
 # Initialize the working directory
     && mkdir -p /var/www/html \
     && chown -R www-data:www-data /var/www

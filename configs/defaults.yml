@@ -3,6 +3,7 @@ runtime:
   php_fpm_template: normal
   node_version: 22
   include_sqlsrv: false
+  restart: no
 
 wordpress:
   debug: true
@@ -25,7 +26,6 @@ mariadb:
 
 #path_mappings:
 #  wordpress_root_dir: "./.wp-runtime/wordpress"
-#  uploads_dir: "./.wp-runtime/uploads"
 #  mariadb_data_dir: "./.wp-runtime/mariadb"
 
 dev:

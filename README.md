@@ -67,12 +67,13 @@ Defines the structural identity of the active project.
 
 ### `runtime`
 
-Defines the base image required for the environment.
+Defines the base image and the settings required for the environment.
 
 - `runtime.php_version`: PHP version used by the image.
 - `runtime.php_fpm_template`: PHP-FPM configuration template used by the `wordpress` container.
 - `runtime.node_version`: Node version used by the image.
 - `runtime.include_sqlsrv`: whether to install the `sqlsrv` and `pdo_sqlsrv` drivers in the image.
+- `runtime.restart`: container restart policy. Expected values: `no`, `always`, `on-failure`, or `unless-stopped`.
 
 ### `wordpress`
 
@@ -170,6 +171,7 @@ runtime:
   php_fpm_template: normal # PHP-FPM template used in the WordPress container
   node_version: 22 # Node version in the image
   include_sqlsrv: false # installs sqlsrv/pdo_sqlsrv when true
+  restart: no # container restart policy: no, always, on-failure, or unless-stopped
 
 webserver:
   hostname: localhost # hostname expected in the local environment

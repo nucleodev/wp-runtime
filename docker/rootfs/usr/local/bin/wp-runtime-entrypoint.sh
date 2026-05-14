@@ -2,6 +2,8 @@
 
 set -e
 
+source /usr/local/share/wp-runtime/build-info.env
+
 start_proxy_services() {
     if [[ -n "$(command -v socat)" && -n "${WEBSERVER_NAME:-}" ]]; then
         if [[ -n "${SERVER_PORT:-}" ]]; then
@@ -50,7 +52,8 @@ if [[ -z "${1:-}" || "$1" == "php-fpm" ]]; then
     trap "exit" INT TERM ERR
     trap "kill 0" EXIT
 
-    echo "-- Builder Version: $(cat /opt/wp-runtime-builder-version.txt)"
+    echo "-- Build Version: $WP_RUNTIME_VERSION"
+    echo "-- Build Date: $WP_RUNTIME_BUILD_DATE"
     echo "-- PHP Version: $(php -r 'echo PHP_VERSION;')"
     echo "-- Composer Version: $(composer --version | sed -En 's|.*Composer version ([0-9.]+) .*|\1|pI')"
     echo "-- Node Version: $(node -v | sed 's/^v//')"

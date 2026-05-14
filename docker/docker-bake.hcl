@@ -28,6 +28,14 @@ variable "_WPR_VERSION" {
     }
 }
 
+variable "BUILD_DATE" {
+    type    = string
+    validation {
+        condition     = BUILD_DATE != ""
+        error_message = "BUILD_DATE is required."
+    }
+}
+
 variable "PHP_VERSION" {
     type    = string
     validation {
@@ -57,7 +65,8 @@ target "wordpress" {
     dockerfile = "Dockerfile"
 
     args = {
-        BUILDER_VERSION = _WPR_VERSION
+        BUILD_VERSION = _WPR_VERSION
+        BUILD_DATE = BUILD_DATE
         PHP_VERSION = PHP_VERSION
         NODE_VERSION = NODE_VERSION
         INCLUDE_SQLSRV = INCLUDE_SQLSRV

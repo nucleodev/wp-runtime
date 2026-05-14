@@ -1,7 +1,5 @@
 # Remove all WP Runtime images
 
-set -euo pipefail
-
 echo "Isso removerá todas as imagens do WP Runtime."
 read -r -p "Continuar? [y/N] " confirm
 if [[ "${confirm,,}" != "y" ]]; then

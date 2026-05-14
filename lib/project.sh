@@ -88,6 +88,7 @@ load_wpr_runtime_env() {
     local php_fpm_template
     local node_version
     local include_sqlsrv
+    local restart
 
     requires_wpr_project
 
@@ -106,14 +107,17 @@ load_wpr_runtime_env() {
     php_fpm_template="$(read_wpr_merged_value '.runtime.php_fpm_template' "$config_file" "${_WPR_CONFIG_OVERRIDE_FILE:-}" "$defaults_file")"
     node_version="$(read_wpr_merged_value '.runtime.node_version' "$config_file" "${_WPR_CONFIG_OVERRIDE_FILE:-}" "$defaults_file")"
     include_sqlsrv="$(read_wpr_merged_value '.runtime.include_sqlsrv' "$config_file" "${_WPR_CONFIG_OVERRIDE_FILE:-}" "$defaults_file" 'false')"
+    restart="$(read_wpr_merged_value '.runtime.restart' "$config_file" "${_WPR_CONFIG_OVERRIDE_FILE:-}" "$defaults_file" 'no')"
 
     export WPR_RUNTIME__PHP_VERSION="$php_version"
     export WPR_RUNTIME__PHP_FPM_TEMPLATE="$php_fpm_template"
     export WPR_RUNTIME__NODE_VERSION="$node_version"
     export WPR_RUNTIME__INCLUDE_SQLSRV="$include_sqlsrv"
+    export WPR_RUNTIME__RESTART="$restart"
 
     if [[ -z "${WPR_RUNTIME__IMAGE_TAG:-}" ]]; then
-        export WPR_RUNTIME__IMAGE_TAG="$(generate_wpr_image_tag "$php_version" "$node_version" "$include_sqlsrv")"
+        WPR_RUNTIME__IMAGE_TAG="$(generate_wpr_image_tag "$php_version" "$node_version" "$include_sqlsrv")"
+        export WPR_RUNTIME__IMAGE_TAG
     fi
 }
 export -f load_wpr_runtime_env

@@ -1,4 +1,4 @@
-# Start services for the development environment
+# Start Compose services
 
 requires_wpr_project
 
@@ -11,6 +11,4 @@ ensure_wpr_local_ssl \
     "$(jq -r '.paths.ssl_dir' "$model_file")" \
     "$(jq -r '.webserver.hostname' "$model_file")"
 
-# Force containers to be recreated whenever they start
-run_wpr docker:compose rm -sf
-run_wpr docker:compose up --no-build --force-recreate
+run_wpr docker:compose up --no-build --force-recreate --remove-orphans

@@ -50,7 +50,7 @@ jobs:
         run: |
           set -euo pipefail
 
-          VERSION="$(tr -d '[:space:]' < ./VERSION)"
+          VERSION="$(usage generate json -f ./wpr.usage.kdl | jq -r '.version')"
           if [[ -z "$VERSION" ]]; then
               echo "wp-runtime version is empty" >&2
               exit 1

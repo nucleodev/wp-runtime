@@ -15,7 +15,7 @@ export _WPR_DEFAULT_CONFIG_FILE="$_WPR_DIR/configs/defaults.yml"
 
 export _WPR_IMAGE_NAME="nucleodev/wp-runtime"
 
-_WPR_VERSION="$(tr -d '[:space:]' < "$_WPR_DIR/VERSION")"
+_WPR_VERSION="$(usage generate json -f "$_WPR_USAGE_SPEC_PATH" | jq -r '.version')"
 export _WPR_VERSION
 
 source "$_WPR_DIR/lib/helpers.sh"

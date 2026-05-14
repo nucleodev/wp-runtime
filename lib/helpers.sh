@@ -24,6 +24,22 @@ is_true() {
 }
 export -f is_true
 
+trim() {
+    local value="$1"
+    local extglob_state
+
+    extglob_state="$(shopt -p extglob || true)"
+    shopt -s extglob
+
+    value="${value##+([[:space:]])}"
+    value="${value%%+([[:space:]])}"
+
+    eval "$extglob_state"
+
+    printf '%s' "$value"
+}
+export -f trim
+
 ###
 ## Check whether a version
 ###
