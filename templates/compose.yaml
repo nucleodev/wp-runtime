@@ -3,15 +3,16 @@ services:
     image: "${_WPR_IMAGE_NAME:?}:${WPR_RUNTIME__IMAGE_TAG:?}"
     container_name: "${_WPR_PROJECT_NAME:?}-wordpress"
     restart: "${WPR_RUNTIME__RESTART:-no}"
-    user: "${USER_ID:?}:${GROUP_ID:?}"
     working_dir: "${WPR_ACTIVE_PROJECT__CONTAINER_PATH:?}${WORK_DIR_SUFFIX:-}"
     depends_on:
       - mariadb
     environment:
+      WPR_SERVICES_JSON: "${WPR_SERVICES_JSON:-[]}"
       PROJECT_ROOT: "${WPR_ACTIVE_PROJECT__CONTAINER_PATH:?}"
       PROJECT_NAME: "${_WPR_PROJECT_NAME:?}"
       PROJECT_KIND: "${WPR_ACTIVE_PROJECT__KIND:-}"
-      WPR_SERVICES_JSON: "${WPR_SERVICES_JSON:-[]}"
+      USER_ID: "${USER_ID:?}"
+      GROUP_ID: "${GROUP_ID:?}"
       WEBSERVER_NAME: "nginx"
       SERVER_PORT: "${WPR_WEBSERVER__PORT:-8080}"
       SERVER_PORT_SSL: "${WPR_WEBSERVER__PORT_SSL:-8443}"
@@ -28,7 +29,7 @@ services:
     volumes:
       - "$_WPR_DIR/docker/php/fpm/${WPR_RUNTIME__PHP_FPM_TEMPLATE:-normal}.conf:/usr/local/etc/php-fpm.d/www.conf:ro"
       - "$_WPR_DIR/docker/php/custom.ini:/usr/local/etc/php/conf.d/custom.ini:ro"
-    entrypoint: ["/bin/bash", "/usr/local/bin/wp-runtime-entrypoint.sh"]
+    entrypoint: ["/bin/bash", "/usr/local/bin/docker-entrypoint.sh"]
     command: ["php-fpm"]
     networks:
       - default

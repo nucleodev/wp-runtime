@@ -3,17 +3,7 @@ ARG PHP_VERSION
 FROM wordpress:php${PHP_VERSION:?}-fpm
 
 ENV DEBIAN_FRONTEND=noninteractive \
-    RUN_IN_CONTAINER=1 \
-    COMPOSER_HOME=/usr/local/share/composer \
-    COMPOSER_CACHE_DIR=/tmp/composer-cache \
-    NPM_CONFIG_PREFIX=/usr/local/share/npm-global \
-    NPM_CONFIG_CACHE=/tmp/npm-cache \
-    YARN_CACHE_FOLDER=/tmp/yarn-cache \
-    XDG_CONFIG_HOME=/tmp/.config \
-    XDG_CACHE_HOME=/tmp/.cache \
-    COREPACK_HOME=/tmp/.cache/node/corepack \
-    HOME=/tmp \
-    PATH="/usr/local/share/composer/vendor/bin:/usr/local/share/npm-global/bin:${PATH}"
+    RUN_IN_CONTAINER=1
 
 # Install additional packages
 RUN apt-get update -y \
@@ -81,23 +71,36 @@ ENV GTK_IM_MODULE=cedilla \
 # Change the server time zone
     TZ=America/Sao_Paulo
 
+# Create a directory for user files used by the runtime
+RUN mkdir -p /home/wp-runtime \
+    && chown -R www-data:www-data /home/wp-runtime \
+# Create shared cache and temporary configuration directories
+    && install -d -o www-data -g www-data -m 0755 \
+        /home/wp-runtime/.npm \
+        /home/wp-runtime/.npm-global \
+        /home/wp-runtime/.cache \
+        /home/wp-runtime/.cache/node \
+        /home/wp-runtime/.cache/node/corepack \
+        /home/wp-runtime/.cache/node/corepack/v1 \
+        /home/wp-runtime/.composer \
+        /home/wp-runtime/.composer/cache \
+        /home/wp-runtime/.yarn \
+        /home/wp-runtime/.yarn/berry \
+        /home/wp-runtime/.config
+
+ENV HOME=/home/wp-runtime \
+    XDG_CONFIG_HOME=/home/wp-runtime/.config \
+    XDG_CACHE_HOME=/home/wp-runtime/.cache \
+    YARN_ENABLE_GLOBAL_CACHE=true \
+    NPM_CONFIG_PREFIX=/home/wp-runtime/.npm-global \
+    COREPACK_HOME=/home/wp-runtime/.cache/node/corepack \
+    COREPACK_ENABLE_DOWNLOAD_PROMPT=0 \
+    PATH="/home/wp-runtime/.composer/vendor/bin:/home/wp-runtime/.npm-global/bin:${PATH}"
+
 ARG NODE_VERSION
 
-# Create shared cache and temporary configuration directories
-RUN install -d -m 1777 \
-        /tmp/.config \
-        /tmp/.cache \
-        /tmp/.cache/node \
-        /tmp/.cache/node/corepack \
-        /tmp/.cache/node/corepack/v1 \
-        /tmp/npm-cache \
-        /tmp/yarn-cache \
-        /tmp/composer-cache \
-# Create global tool directories
-    && install -d -m 0755 \
-        "$COMPOSER_HOME" \
-        "$NPM_CONFIG_PREFIX" \
 # NodeJS e NPM
+RUN apt-get update -y \
     && curl -sL https://deb.nodesource.com/setup_${NODE_VERSION:?}.x | bash - \
     && apt-get -y install nodejs \
 # Some Node.js versions do not install npm
@@ -106,9 +109,6 @@ RUN install -d -m 1777 \
     fi \
 # Avoid "gyp ERR" during installations
     && npm install -g node-gyp \
-# Allow ordinary users to use the global npm directory without unrestricted write access to the root
-    && find "$NPM_CONFIG_PREFIX" -type d -exec chmod 1777 {} + \
-    && find "$NPM_CONFIG_PREFIX" -type f -exec chmod a+rX {} + \
 # Yarn Modern via Corepack
     && if [ -z "$(command -v corepack)" ]; then \
         npm install -g corepack; \
@@ -122,9 +122,18 @@ RUN install -d -m 1777 \
     && curl -L https://raw.githubusercontent.com/wp-cli/builds/gh-pages/phar/wp-cli.phar -o /usr/local/bin/wp \
     && chmod +x /usr/local/bin/wp \
 # Remove temporary files created during installation as root
-    && rm -f /tmp/.npmrc /tmp/.yarnrc \
+    && rm -f /home/wp-runtime/.npmrc \
+             /home/wp-runtime/.yarnrc \
+             /home/wp-runtime/.yarnrc.yml \
+# Ensure the user directory is owned by www-data to avoid permission issues
+    && chown www-data:www-data -R /home/wp-runtime \
+## Ensure the global npm directory is owned by www-data to avoid permission issues
+#    && chown www-data:www-data -R /usr/lib/node_modules \
 # Clear the apt cache
     && rm -rf /var/lib/apt/lists/*
+
+# Rename the original WordPress entrypoint
+RUN mv /usr/local/bin/docker-entrypoint.sh /usr/local/bin/wordpress-entrypoint.sh
 
 # Copy the image files
 COPY rootfs /
@@ -141,7 +150,7 @@ LABEL org.opencontainers.image.title="WP Runtime" \
 ENV WP_RUNTIME_VERSION="$BUILD_VERSION" \
     WP_RUNTIME_BUILD_DATE="$BUILD_DATE"
 
-RUN chmod +x /usr/local/bin/wp-runtime-entrypoint.sh \
+RUN chmod +x /usr/local/bin/docker-entrypoint.sh \
 # Save build information
     && mkdir -p /usr/local/share/wp-runtime \
     && printf '%s\n' \
@@ -153,6 +162,6 @@ RUN chmod +x /usr/local/bin/wp-runtime-entrypoint.sh \
     && chown -R www-data:www-data /var/www
 
 VOLUME ["/var/www/html"]
-ENTRYPOINT ["/bin/bash", "/usr/local/bin/wp-runtime-entrypoint.sh"]
+ENTRYPOINT ["/bin/bash", "/usr/local/bin/docker-entrypoint.sh"]
 CMD ["php-fpm"]
 WORKDIR /var/www/html

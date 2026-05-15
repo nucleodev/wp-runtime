@@ -28,6 +28,10 @@ path_mappings:
   wordpress_root_dir: "./.wp-runtime/wordpress"
   mariadb_data_dir: "./.wp-runtime/mariadb"
   ssl_dir: "./.wp-runtime/ssl"
+  npm_cache_dir: "./.wp-runtime/home/npm"
+  yarn_cache_dir: "./.wp-runtime/home/yarn/berry"
+  composer_cache_dir: "./.wp-runtime/home/composer/cache"
+  corepack_cache_dir: "./.wp-runtime/home/node/corepack"
 
 dev:
   detect:

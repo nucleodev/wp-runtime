@@ -9,7 +9,6 @@ interaction:
   wordpress:
     description: Executa um comando no contêiner do wordpress
     service: wordpress
-    entrypoint: exec
     default_args: bash
     compose:
       run_options: [rm, no-deps]

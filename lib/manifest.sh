@@ -70,8 +70,13 @@ prepare_wpr_host_paths() {
             $manifest.paths.wordpress_root_dir,
             $manifest.paths.mariadb_data_dir,
             $manifest.paths.ssl_dir,
+            $manifest.paths.npm_cache_dir,
+            $manifest.paths.yarn_cache_dir,
+            $manifest.paths.composer_cache_dir,
+            $manifest.paths.corepack_cache_dir,
             ($manifest.paths.wordpress_root_dir + "/wp-content/uploads")
         ]
+        + (([ $manifest.active_project ] + $manifest.mapped_projects) | map(.host_path + "/.wp-runtime"))
         + (
             ([ $manifest.active_project ] + $manifest.mapped_projects)
             | map(select(.container_path | startswith("/var/www/html/")))
@@ -485,6 +490,10 @@ write_wpr_manifest() {
     local wordpress_root_dir
     local mariadb_data_dir
     local ssl_dir
+    local npm_cache_dir
+    local yarn_cache_dir
+    local composer_cache_dir
+    local corepack_cache_dir
     local detect_enabled
     local detect_priority_json
     local runtime_json
@@ -541,6 +550,11 @@ write_wpr_manifest() {
     wordpress_root_dir="$(resolve_wpr_path "$config_dir" "$(read_wpr_merged_value '.path_mappings.wordpress_root_dir' "$config_file" "$override_file" "$defaults_file" './.wp-runtime/wordpress')")"
     mariadb_data_dir="$(resolve_wpr_path "$config_dir" "$(read_wpr_merged_value '.path_mappings.mariadb_data_dir' "$config_file" "$override_file" "$defaults_file" './.wp-runtime/mariadb')")"
     ssl_dir="$(resolve_wpr_path "$config_dir" "$(read_wpr_merged_value '.path_mappings.ssl_dir' "$config_file" "$override_file" "$defaults_file" './.wp-runtime/ssl')")"
+
+    npm_cache_dir="$(resolve_wpr_path "$config_dir" "$(read_wpr_merged_value '.path_mappings.npm_cache_dir' "$config_file" "$override_file" "$defaults_file" './.wp-runtime/home/npm')")"
+    yarn_cache_dir="$(resolve_wpr_path "$config_dir" "$(read_wpr_merged_value '.path_mappings.yarn_cache_dir' "$config_file" "$override_file" "$defaults_file" './.wp-runtime/home/yarn/berry')")"
+    composer_cache_dir="$(resolve_wpr_path "$config_dir" "$(read_wpr_merged_value '.path_mappings.composer_cache_dir' "$config_file" "$override_file" "$defaults_file" './.wp-runtime/home/composer/cache')")"
+    corepack_cache_dir="$(resolve_wpr_path "$config_dir" "$(read_wpr_merged_value '.path_mappings.corepack_cache_dir' "$config_file" "$override_file" "$defaults_file" './.wp-runtime/home/node/corepack')")"
 
     detect_enabled="$(read_wpr_merged_value '.dev.detect.enabled' "$config_file" "$override_file" "$defaults_file" 'true')"
     detect_priority_json="$(read_wpr_merged_json '.dev.detect.scripts_priority' "$config_file" "$override_file" "$defaults_file" '["dev","watch","start"]')"
@@ -742,6 +756,10 @@ write_wpr_manifest() {
         --arg wordpress_root_dir "$wordpress_root_dir" \
         --arg mariadb_data_dir "$mariadb_data_dir" \
         --arg ssl_dir "$ssl_dir" \
+        --arg npm_cache_dir "$npm_cache_dir" \
+        --arg yarn_cache_dir "$yarn_cache_dir" \
+        --arg composer_cache_dir "$composer_cache_dir" \
+        --arg corepack_cache_dir "$corepack_cache_dir" \
         --argjson runtime "$runtime_json" \
         --argjson wordpress "$wordpress_json" \
         --argjson webserver "$webserver_json" \
@@ -764,7 +782,11 @@ write_wpr_manifest() {
             paths: {
                 wordpress_root_dir: $wordpress_root_dir,
                 mariadb_data_dir: $mariadb_data_dir,
-                ssl_dir: $ssl_dir
+                ssl_dir: $ssl_dir,
+                npm_cache_dir: $npm_cache_dir,
+                yarn_cache_dir: $yarn_cache_dir,
+                composer_cache_dir: $composer_cache_dir,
+                corepack_cache_dir: $corepack_cache_dir
             },
             active_project: $active_project,
             mapped_projects: $mapped_projects,

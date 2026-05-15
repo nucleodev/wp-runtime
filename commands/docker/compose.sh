@@ -114,17 +114,27 @@ build_wpr_override() {
         ($m.mapped_projects | map(select(.container_path | startswith("/var/www/html/")))) as $webMapped |
         ($m.mapped_projects | map(select(.container_path | startswith("/var/www/packages/")))) as $packageMapped |
         ([
-            ($m.paths.wordpress_root_dir + ":/var/www/html")
+            ($m.paths.wordpress_root_dir + ":/var/www/html"),
+            ($m.paths.npm_cache_dir + ":/home/wp-runtime/.npm"),
+            ($m.paths.yarn_cache_dir + ":/home/wp-runtime/.yarn/berry"),
+            ($m.paths.composer_cache_dir + ":/home/wp-runtime/.composer/cache"),
+            ($m.paths.corepack_cache_dir + ":/home/wp-runtime/.cache/node/corepack")
         ]
         + (if $activeInWeb then [($m.active_project.host_path + ":" + $m.active_project.container_path)] else [] end)
         + ($webMapped | map(.host_path + ":" + .container_path))) as $webVolumes |
+        (([
+            $m.active_project
+        ] + $m.mapped_projects)
+        | map(.container_path + "/.wp-runtime")
+        | unique) as $wordpressTmpfs |
         ([(
             $m.active_project.host_path + ":" + $m.active_project.container_path
         )] + ($m.mapped_projects | map(.host_path + ":" + .container_path))) as $wordpressProjectVolumes |
         {
             services: {
                 wordpress: {
-                    volumes: ($webVolumes + ($packageMapped | map(.host_path + ":" + .container_path)) + $wordpressProjectVolumes | unique)
+                    volumes: ($webVolumes + ($packageMapped | map(.host_path + ":" + .container_path)) + $wordpressProjectVolumes | unique),
+                    tmpfs: $wordpressTmpfs
                 },
                 nginx: {
                     volumes: $webVolumes
