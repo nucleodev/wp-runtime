@@ -147,12 +147,9 @@ build_wpr_override() {
     '
 }
 
-declare -a compose_args
-eval "compose_args=(${usage_compose_args:-})"
-
 build_wpr_override "$model_file" >"$override_file"
 
 run_docker_compose \
     --project-name "$_WPR_PROJECT_NAME" \
     --project-directory "$_WPR_PROJECT_ROOT" \
-    "${compose_files[@]}" -f "$override_file" "${compose_override_files[@]}" "${compose_args[@]}"
+    "${compose_files[@]}" -f "$override_file" "${compose_override_files[@]}" "$@"
