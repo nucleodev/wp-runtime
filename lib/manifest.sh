@@ -561,12 +561,10 @@ write_wpr_manifest() {
 
     runtime_json="$(jq -cn \
         --arg php_version "$(read_wpr_merged_value '.runtime.php_version' "$config_file" "$override_file" "$defaults_file")" \
-        --arg php_fpm_template "$(read_wpr_merged_value '.runtime.php_fpm_template' "$config_file" "$override_file" "$defaults_file")" \
         --arg node_version "$(read_wpr_merged_value '.runtime.node_version' "$config_file" "$override_file" "$defaults_file")" \
         --arg include_sqlsrv "$(read_wpr_merged_value '.runtime.include_sqlsrv' "$config_file" "$override_file" "$defaults_file" 'false')" '
         {
             php_version: $php_version,
-            php_fpm_template: $php_fpm_template,
             node_version: $node_version,
             include_sqlsrv: ($include_sqlsrv | test("^(true|yes|y|sim|si|s|1|ok|on)$"; "i"))
         }')"

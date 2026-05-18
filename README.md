@@ -1,4 +1,4 @@
-# wp-runtime
+# WP Runtime
 
 A CLI for starting local WordPress development environments with Docker from a `wp-runtime.yml` file, optionally overridden by `wp-runtime.override.yml|yaml`.
 
@@ -70,7 +70,6 @@ Defines the structural identity of the active project.
 Defines the base image and the settings required for the environment.
 
 - `runtime.php_version`: PHP version used by the image.
-- `runtime.php_fpm_template`: PHP-FPM configuration template used by the `wordpress` container.
 - `runtime.node_version`: Node version used by the image.
 - `runtime.include_sqlsrv`: whether to install the `sqlsrv` and `pdo_sqlsrv` drivers in the image.
 - `runtime.restart`: container restart policy. Expected values: `no`, `always`, `on-failure`, or `unless-stopped`.
@@ -159,6 +158,10 @@ Configures automatic detection of scripts in `package.json` when `dev.command` a
 - arrays replace the entire array from the main file.
 - `path_mappings.uploads_dir` was removed; if you have data in `.wp-runtime/uploads`, move it manually to `.wp-runtime/wordpress/wp-content/uploads` before starting the new version.
 
+## Environment variables
+
+- `WPR_DOCKER_WORDPRESS_WORKING_DIR`: changes the WordPress container working directory. The default is the project mount directory plus the path relative to the root.
+
 ## Example
 
 See `config-example/wp-runtime.yml`.
@@ -172,7 +175,6 @@ project:
 
 runtime:
   php_version: 8.2 # PHP version in the image
-  php_fpm_template: normal # PHP-FPM template used in the WordPress container
   node_version: 22 # Node version in the image
   include_sqlsrv: false # installs sqlsrv/pdo_sqlsrv when true
   restart: no # container restart policy: no, always, on-failure, or unless-stopped
@@ -239,16 +241,24 @@ The recommended convention is to keep generated directories under `.wp-runtime/`
 - `.wp-runtime/wordpress`
 - `.wp-runtime/mariadb`
 - `.wp-runtime/ssl`
+- `.wp-runtime/home`
 
 Uploads are now always stored under `.wp-runtime/wordpress/wp-content/uploads`.
 
 Development SSL certificates are automatically generated in this directory when the environment starts. The runtime prefers `mkcert` when available and falls back to `openssl`.
+
 ## Main commands
 
-### Start the environment
+### Start environment services
 
 ```bash
-wpr dev:start
+wpr up
+```
+
+### Stop environment services
+
+```bash
+wpr down
 ```
 
 ### Inspect resolved projects and services
@@ -268,7 +278,7 @@ wpr docker:compose config
 ### Use Dip in the project context
 
 ```bash
-wpr docker:dip up
+wpr docker:dip wordpress bash
 wpr docker:dip php -v
 wpr docker:dip wp plugin list
 ```
@@ -276,6 +286,9 @@ wpr docker:dip wp plugin list
 The command uses the Compose configuration resolved by `wpr`, so a consuming project does not need its own `dip.yml` for the default case.
 
 ### Build the base image
+
+> The image name format is `nucleodev/wp-runtime:php{php_version}-node{node_version}[{-sqlsrv}]`.  
+> For example, `nucleodev/wp-runtime:php8.2-node22` or `nucleodev/wp-runtime:php8.2-node22-sqlsrv`.
 
 ```bash
 wpr image:build

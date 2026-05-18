@@ -1,6 +1,5 @@
 runtime:
   php_version: 8.2
-  php_fpm_template: normal
   node_version: 22
   include_sqlsrv: false
   restart: no

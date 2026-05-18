@@ -3,7 +3,7 @@ services:
     image: "${_WPR_IMAGE_NAME:?}:${WPR_RUNTIME__IMAGE_TAG:?}"
     container_name: "${_WPR_PROJECT_NAME:?}-wordpress"
     restart: "${WPR_RUNTIME__RESTART:-no}"
-    working_dir: "${WPR_ACTIVE_PROJECT__CONTAINER_PATH:?}${WORK_DIR_SUFFIX:-}"
+    working_dir: "${WPR_DOCKER_WORDPRESS_WORKING_DIR:-${WPR_ACTIVE_PROJECT__CONTAINER_PATH:?}${WORK_DIR_SUFFIX:-}}"
     depends_on:
       - mariadb
     environment:
@@ -26,10 +26,7 @@ services:
       WORDPRESS_TABLE_PREFIX: "${WPR_WORDPRESS__TABLE_PREFIX:-wp_}"
       NODE_AUTH_TOKEN: "${GITHUB_TOKEN:-}"
       COMPOSER_AUTH: "{\"github-oauth\":{\"github.com\":\"${GITHUB_TOKEN:-}\"}}"
-    volumes:
-      - "$_WPR_DIR/docker/php/fpm/${WPR_RUNTIME__PHP_FPM_TEMPLATE:-normal}.conf:/usr/local/etc/php-fpm.d/www.conf:ro"
-      - "$_WPR_DIR/docker/php/custom.ini:/usr/local/etc/php/conf.d/custom.ini:ro"
-    entrypoint: ["/bin/bash", "/usr/local/bin/docker-entrypoint.sh"]
+    entrypoint: ["/bin/bash", "/usr/local/bin/wp-runtime-entrypoint.sh"]
     command: ["php-fpm"]
     networks:
       - default
@@ -47,13 +44,13 @@ services:
       SERVER_PORT: "${WPR_WEBSERVER__PORT:-8080}"
       SERVER_PORT_SSL: "${WPR_WEBSERVER__PORT_SSL:-8443}"
     volumes:
-      - "$_WPR_DIR/docker/nginx/nginx.conf:/etc/nginx/nginx.conf:ro"
-      - "$_WPR_DIR/docker/nginx/fastcgi_params:/etc/nginx/fastcgi_params:ro"
-      - "$_WPR_DIR/docker/nginx/conf.d:/etc/nginx/conf.d:ro"
-      - "$_WPR_DIR/docker/nginx/sites-enabled/.gitkeep:/etc/nginx/sites-enabled/.gitkeep:ro"
-      - "$_WPR_DIR/docker/nginx/snippets:/etc/nginx/snippets:ro"
+      - "$_WPR_DIR/templates/nginx/nginx.conf:/etc/nginx/nginx.conf:ro"
+      - "$_WPR_DIR/templates/nginx/fastcgi_params:/etc/nginx/fastcgi_params:ro"
+      - "$_WPR_DIR/templates/nginx/conf.d:/etc/nginx/conf.d:ro"
+      - "$_WPR_DIR/templates/nginx/sites-enabled/.gitkeep:/etc/nginx/sites-enabled/.gitkeep:ro"
+      - "$_WPR_DIR/templates/nginx/snippets:/etc/nginx/snippets:ro"
       - "$WPR_SSL_DIR:/etc/nginx/ssl"
-      - "$_WPR_DIR/docker/nginx/templates/default.conf.template:/etc/nginx/templates/default.conf.template:ro"
+      - "$_WPR_DIR/templates/nginx/templates/default.conf.template:/etc/nginx/templates/default.conf.template:ro"
     ports:
       - "${WPR_WEBSERVER__PORT:-8080}:${WPR_WEBSERVER__PORT:-8080}"
       - "${WPR_WEBSERVER__PORT_SSL:-8443}:${WPR_WEBSERVER__PORT_SSL:-8443}"

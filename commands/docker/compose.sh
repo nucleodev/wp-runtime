@@ -147,13 +147,6 @@ build_wpr_override() {
     '
 }
 
-if [[ -n "${WPR_RUNTIME__PHP_FPM_TEMPLATE:-}" && ! -f "$_WPR_DIR/docker/php/fpm/${WPR_RUNTIME__PHP_FPM_TEMPLATE:-}.conf" ]]; then
-    echo "O template $WPR_RUNTIME__PHP_FPM_TEMPLATE não foi encontrado." >&2
-    echo "Opções disponíveis:" >&2
-    echo "$(cd "$_WPR_DIR/docker/php/fpm/" && ls -1 *.conf | sed -E "s|.conf$||")" >&2
-    exit 1
-fi
-
 declare -a compose_args
 eval "compose_args=(${usage_compose_args:-})"
 

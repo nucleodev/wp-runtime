@@ -85,7 +85,6 @@ load_wpr_runtime_env() {
     local config_file="${1:-}"
     local defaults_file="${2:-}"
     local php_version
-    local php_fpm_template
     local node_version
     local include_sqlsrv
     local restart
@@ -104,13 +103,11 @@ load_wpr_runtime_env() {
     fi
 
     php_version="$(read_wpr_merged_value '.runtime.php_version' "$config_file" "${_WPR_CONFIG_OVERRIDE_FILE:-}" "$defaults_file")"
-    php_fpm_template="$(read_wpr_merged_value '.runtime.php_fpm_template' "$config_file" "${_WPR_CONFIG_OVERRIDE_FILE:-}" "$defaults_file")"
     node_version="$(read_wpr_merged_value '.runtime.node_version' "$config_file" "${_WPR_CONFIG_OVERRIDE_FILE:-}" "$defaults_file")"
     include_sqlsrv="$(read_wpr_merged_value '.runtime.include_sqlsrv' "$config_file" "${_WPR_CONFIG_OVERRIDE_FILE:-}" "$defaults_file" 'false')"
     restart="$(read_wpr_merged_value '.runtime.restart' "$config_file" "${_WPR_CONFIG_OVERRIDE_FILE:-}" "$defaults_file" 'no')"
 
     export WPR_RUNTIME__PHP_VERSION="$php_version"
-    export WPR_RUNTIME__PHP_FPM_TEMPLATE="$php_fpm_template"
     export WPR_RUNTIME__NODE_VERSION="$node_version"
     export WPR_RUNTIME__INCLUDE_SQLSRV="$include_sqlsrv"
     export WPR_RUNTIME__RESTART="$restart"

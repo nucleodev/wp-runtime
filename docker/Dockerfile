@@ -132,13 +132,8 @@ RUN apt-get update -y \
 # Clear the apt cache
     && rm -rf /var/lib/apt/lists/*
 
-# Rename the original WordPress entrypoint
-RUN mv /usr/local/bin/docker-entrypoint.sh /usr/local/bin/wordpress-entrypoint.sh
-
 # Copy the image files
 COPY rootfs /
-COPY php/fpm/normal.conf /usr/local/etc/php-fpm.d/www.conf
-COPY php/custom.ini /usr/local/etc/php/conf.d/custom.ini
 
 ARG BUILD_VERSION
 ARG BUILD_DATE
@@ -150,7 +145,7 @@ LABEL org.opencontainers.image.title="WP Runtime" \
 ENV WP_RUNTIME_VERSION="$BUILD_VERSION" \
     WP_RUNTIME_BUILD_DATE="$BUILD_DATE"
 
-RUN chmod +x /usr/local/bin/docker-entrypoint.sh \
+RUN chmod +x /usr/local/bin/wp-runtime-entrypoint.sh \
 # Save build information
     && mkdir -p /usr/local/share/wp-runtime \
     && printf '%s\n' \
@@ -162,6 +157,6 @@ RUN chmod +x /usr/local/bin/docker-entrypoint.sh \
     && chown -R www-data:www-data /var/www
 
 VOLUME ["/var/www/html"]
-ENTRYPOINT ["/bin/bash", "/usr/local/bin/docker-entrypoint.sh"]
+ENTRYPOINT ["/bin/bash", "/usr/local/bin/wp-runtime-entrypoint.sh"]
 CMD ["php-fpm"]
 WORKDIR /var/www/html

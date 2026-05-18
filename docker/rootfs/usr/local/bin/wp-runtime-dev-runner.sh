@@ -141,7 +141,7 @@ start_proxy_services
     cd /var/www/html
     # php-fpm must be started as root.
     # Its worker processes use the user/group configured in php-fpm.
-    exec bash /usr/local/bin/wordpress-entrypoint.sh php-fpm
+    exec bash /usr/local/bin/docker-entrypoint.sh php-fpm
 ) &
 
 run_dev_services
