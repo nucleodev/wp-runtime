@@ -25,7 +25,7 @@ jq -r '
             (.services | map(.name + ":" + .command) | join(", "))
         end;
 
-    [
+    (
         ["ROLE", "NAME", "TYPE", "HOST PATH", "CONTAINER PATH", "CONFIG", "OVERRIDE", "DEV SOURCE", "SERVICES"],
         (
             [ .active_project ] + .mapped_projects
@@ -39,8 +39,8 @@ jq -r '
                 (if .has_wp_runtime_override_yml then "yes" else "no" end),
                 .dev_source,
                 services_label
-            ])
-        )[]
-    ]
+            ])[]
+        )
+    )
     | @tsv
 ' "$model_file" | column -t -s $'\t'
