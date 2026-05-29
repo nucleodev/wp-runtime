@@ -3,12 +3,17 @@ amends "package://github.com/jdx/hk/releases/download/v1.39.0/hk@1.39.0#/Config.
 min_hk_version = "1.38.0"
 
 local pre_commit_steps = new Mapping<String, Step> {
-    // Formata scripts de shell e falha se algum arquivo ainda apresentar diferenças de formatação ou erros de sintaxe
     ["shfmt"] {
-        glob = "**/*.{sh,bash}"
+        types = List("shell")
         check = "shfmt -d {{files}}"
         fix = "shfmt -w {{files}}"
         exclusive = true
+        output_summary = "combined"
+    }
+    ["shellcheck"] {
+        types = List("shell")
+        check = "shellcheck -x {{files}}"
+        depends = List("shfmt")
         output_summary = "combined"
     }
 }

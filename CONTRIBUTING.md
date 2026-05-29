@@ -36,15 +36,16 @@ ln -s "$(pwd)/bin/wpr" "${HOME:-/home/$USER}/bin/wpr-dev"
 
 > IMPORTANT
 >
-> When a pull request is merged into `main`, the release workflow creates or updates a draft GitHub release using the version defined in `composer.json`.
+> When a pull request is merged into `main`, the release workflow creates or updates a draft GitHub release
+> using the version defined in `wpr.usage.kdl`.
 > Review and publish the draft release manually to make the package available.
 >
 > If a release is already published for the same version, the workflow fails to avoid overwriting it.
 
 ## Versioning
 
-| Change type                                                 | Bump      |
-|-------------------------------------------------------------|-----------|
-| Add a rule that changes behavior or breaks valid code       | **MAJOR** |
-| Add a preset or a new nonrestrictive rule                   | **MINOR** |
-| Adjust an existing rule option or update documentation      | **PATCH** |
+| Change type                                                   | Bump      |
+|---------------------------------------------------------------|-----------|
+| Breaks compatibility with the previous version                | **MAJOR** |
+| Adds functionality without breaking compatibility             | **MINOR** |
+| Fixes or improves behavior without changing the public API    | **PATCH** |

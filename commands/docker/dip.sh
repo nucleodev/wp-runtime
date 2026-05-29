@@ -1,3 +1,6 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+
 # Run dip with the configuration applied
 
 check_dependency "dip" "mise use -g ruby@latest && mise use -g gem:dip@latest" "exit"

@@ -1,3 +1,5 @@
+#!/usr/bin/env bash
+
 # Prevent the script from being loaded more than once
 [[ -n "${__WPR_LIB_PROJECT_LOADED:-}" ]] && return 0
 __WPR_LIB_PROJECT_LOADED=1

@@ -4,7 +4,8 @@ min_version = "2026.3.13"
 docker-cli = "28"
 docker-compose = "5"
 usage = "3"
-shfmt = "3"
+shfmt = "latest"
+shellcheck = "latest"
 act = "0.2.86"
 jq = "1.7"
 yq = "4"
@@ -27,6 +28,7 @@ GROUP_ID = """{% if os_family() == "unix" %}{{ exec(command='id -g') | trim }}{%
 [shell_alias]
 # Compatibility alias for the old "docker-compose" format
 docker-compose = "docker-cli-plugin-docker-compose"
+wpr-dev = "\"{{ config_root }}/bin/wpr\""
 
 [hooks]
 postinstall = "mise run dev:setup"

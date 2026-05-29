@@ -1,3 +1,6 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+
 # Run docker-compose with the configuration applied
 
 requires_wpr_project
@@ -10,24 +13,59 @@ trap 'rm -f "$model_file" "$override_file"' EXIT
 build_wpr_model_file "$model_file"
 prepare_wpr_host_paths "$model_file"
 
-export WPR_RUNTIME__IMAGE_TAG="${WPR_RUNTIME__IMAGE_TAG:?}"
-export WPR_WEBSERVER__HOSTNAME="$(jq -r '.webserver.hostname' "$model_file")"
-export WPR_WEBSERVER__PORT="$(jq -r '.webserver.port' "$model_file")"
-export WPR_WEBSERVER__PORT_SSL="$(jq -r '.webserver.port_ssl' "$model_file")"
-export WPR_WORDPRESS__DEBUG="$(jq -r '.wordpress.debug' "$model_file")"
-export WPR_WORDPRESS__ENVIRONMENT_TYPE="$(jq -r '.wordpress.environment_type' "$model_file")"
-export WPR_WORDPRESS__DB_USER="$(jq -r '.wordpress.db_user' "$model_file")"
-export WPR_WORDPRESS__DB_PASSWORD="$(jq -r '.wordpress.db_password' "$model_file")"
-export WPR_WORDPRESS__DB_NAME="$(jq -r '.wordpress.db_name' "$model_file")"
-export WPR_WORDPRESS__DB_CHARSET="$(jq -r '.wordpress.db_charset' "$model_file")"
-export WPR_WORDPRESS__TABLE_PREFIX="$(jq -r '.wordpress.table_prefix' "$model_file")"
-export WPR_MARIADB__VERSION="$(jq -r '.mariadb.version' "$model_file")"
-export WPR_MARIADB__PORT="$(jq -r '.mariadb.port' "$model_file")"
-export WPR_MARIADB__ROOT_PASSWORD="$(jq -r '.mariadb.root_password' "$model_file")"
-export WPR_ACTIVE_PROJECT__CONTAINER_PATH="$(jq -r '.active_project.container_path' "$model_file")"
-export WPR_ACTIVE_PROJECT__KIND="$(jq -r '.active_project.kind' "$model_file")"
-export WPR_SSL_DIR="$(jq -r '.paths.ssl_dir' "$model_file")"
-export WPR_SERVICES_JSON="$(build_wpr_services_payload_json "$model_file")"
+WPR_RUNTIME__IMAGE_TAG="${WPR_RUNTIME__IMAGE_TAG:?}"
+export WPR_RUNTIME__IMAGE_TAG
+
+WPR_WEBSERVER__HOSTNAME="$(jq -r '.webserver.hostname' "$model_file")"
+export WPR_WEBSERVER__HOSTNAME
+
+WPR_WEBSERVER__PORT="$(jq -r '.webserver.port' "$model_file")"
+export WPR_WEBSERVER__PORT
+
+WPR_WEBSERVER__PORT_SSL="$(jq -r '.webserver.port_ssl' "$model_file")"
+export WPR_WEBSERVER__PORT_SSL
+
+WPR_WORDPRESS__DEBUG="$(jq -r '.wordpress.debug' "$model_file")"
+export WPR_WORDPRESS__DEBUG
+
+WPR_WORDPRESS__ENVIRONMENT_TYPE="$(jq -r '.wordpress.environment_type' "$model_file")"
+export WPR_WORDPRESS__ENVIRONMENT_TYPE
+
+WPR_WORDPRESS__DB_USER="$(jq -r '.wordpress.db_user' "$model_file")"
+export WPR_WORDPRESS__DB_USER
+
+WPR_WORDPRESS__DB_PASSWORD="$(jq -r '.wordpress.db_password' "$model_file")"
+export WPR_WORDPRESS__DB_PASSWORD
+
+WPR_WORDPRESS__DB_NAME="$(jq -r '.wordpress.db_name' "$model_file")"
+export WPR_WORDPRESS__DB_NAME
+
+WPR_WORDPRESS__DB_CHARSET="$(jq -r '.wordpress.db_charset' "$model_file")"
+export WPR_WORDPRESS__DB_CHARSET
+
+WPR_WORDPRESS__TABLE_PREFIX="$(jq -r '.wordpress.table_prefix' "$model_file")"
+export WPR_WORDPRESS__TABLE_PREFIX
+
+WPR_MARIADB__VERSION="$(jq -r '.mariadb.version' "$model_file")"
+export WPR_MARIADB__VERSION
+
+WPR_MARIADB__PORT="$(jq -r '.mariadb.port' "$model_file")"
+export WPR_MARIADB__PORT
+
+WPR_MARIADB__ROOT_PASSWORD="$(jq -r '.mariadb.root_password' "$model_file")"
+export WPR_MARIADB__ROOT_PASSWORD
+
+WPR_ACTIVE_PROJECT__CONTAINER_PATH="$(jq -r '.active_project.container_path' "$model_file")"
+export WPR_ACTIVE_PROJECT__CONTAINER_PATH
+
+WPR_ACTIVE_PROJECT__KIND="$(jq -r '.active_project.kind' "$model_file")"
+export WPR_ACTIVE_PROJECT__KIND
+
+WPR_SSL_DIR="$(jq -r '.paths.ssl_dir' "$model_file")"
+export WPR_SSL_DIR
+
+WPR_SERVICES_JSON="$(build_wpr_services_payload_json "$model_file")"
+export WPR_SERVICES_JSON
 
 if ! current_builder_version="$(get_docker_image_builder_version "$_WPR_IMAGE_NAME:${WPR_RUNTIME__IMAGE_TAG:?}" 2>/dev/null)" \
     || [[ "$_WPR_VERSION" != "$current_builder_version" ]]; then

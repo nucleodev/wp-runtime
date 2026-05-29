@@ -4,6 +4,7 @@
 /**/wp-runtime.override.yaml
 /data/
 /dist/
+/.scratch/
 /wordpress/
 .env
 .env*.local
@@ -102,5 +103,4 @@ yarn-error.*
 .history/
 
 ### Unorganized
-/.scratch/
 /.tmp/

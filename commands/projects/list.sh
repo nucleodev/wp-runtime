@@ -1,3 +1,6 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+
 # List resolved projects and services in the current environment
 
 requires_wpr_project
