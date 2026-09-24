@@ -5,6 +5,9 @@ version: "8.2"
 compose:
   files: []
 
+environment:
+  COMPOSE_PROGRESS: quiet
+
 interaction:
   wordpress:
     description: Executa um comando no contêiner do wordpress
