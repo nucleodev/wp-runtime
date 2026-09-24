@@ -1,3 +1,5 @@
+#!/usr/bin/env bash
+
 # Prevent the script from being loaded more than once
 [[ -n "${__WPR_LIB_MANIFEST_LOADED:-}" ]] && return 0
 __WPR_LIB_MANIFEST_LOADED=1
@@ -439,7 +441,7 @@ resolve_project_services_json() {
 
     inferred_script="$(jq -r --argjson priorities "$detect_priority_json" '
         [ $priorities[] | select(. as $script | (.scripts[$script] // empty)) ][0] // ""
-    ' "$package_file")"
+    ' "$package_file" 2>/dev/null || true)"
 
     if [[ -z "$inferred_script" ]]; then
         jq -cn '{dev_source: "none", services: []}'

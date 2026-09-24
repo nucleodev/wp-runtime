@@ -9,7 +9,7 @@ if [[ -n "$DOCKER_CONFIG" ]] && echo "$DOCKER_CONFIG" | grep -q "$PROJECT_ROOT";
     mkdir -p "$DOCKER_CONFIG/cli-plugins"
 
     # Make the project-installed docker-compose available to "docker compose"
-    ln -sf "$(mise which docker-cli-plugin-docker-compose)" "$DOCKER_CONFIG/cli-plugins/docker-compose"
+    ln -sf "$(mise which docker-compose)" "$DOCKER_CONFIG/cli-plugins/docker-compose"
 fi
 
 # Initialize the root .env file

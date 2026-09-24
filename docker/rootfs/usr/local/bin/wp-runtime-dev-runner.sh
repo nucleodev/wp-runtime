@@ -2,6 +2,7 @@
 
 set -euo pipefail
 
+# shellcheck source=/dev/null
 source /usr/local/share/wp-runtime/build-info.env
 
 cleanup() {

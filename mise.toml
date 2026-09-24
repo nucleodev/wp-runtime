@@ -1,23 +1,24 @@
-min_version = "2026.3.13"
+min_version = "2026.9.4"
 
 [tools]
-docker-cli = "28"
-docker-compose = "5"
-usage = "3"
-shfmt = "3"
+usage = "latest"
+"aqua:docker/cli" = "29"
+"github:docker/compose" = { version = "5", bin = "docker-compose" }
+shfmt = "latest"
+shellcheck = "latest"
 act = "0.2.86"
 jq = "1.7"
 yq = "4"
 hk = "1.38.0"
 pkl = "0.31.0"
 ruby = "4.0.2"
-"gem:dip" = "8.2.5"
+"gem:dip" = "8.3"
 
 [env]
 _.file = [".env.development", ".env"]
 
 # Override the system Docker configuration location
-DOCKER_CONFIG = "{{ config_root }}/data/mise/docker"
+DOCKER_CONFIG = "{{ xdg_state_home }}/mise/docker/{{ config_root | basename }}-{{ config_root | hash(len=12) }}"
 
 PROJECT_NAME = "{{ config_root | basename }}"
 PROJECT_ROOT = "{{ config_root }}"
@@ -25,15 +26,13 @@ USER_ID = """{% if os_family() == "unix" %}{{ exec(command='id -u') | trim }}{% 
 GROUP_ID = """{% if os_family() == "unix" %}{{ exec(command='id -g') | trim }}{% else %}1000{% endif %}"""
 
 [shell_alias]
-# Compatibility alias for the old "docker-compose" format
-docker-compose = "docker-cli-plugin-docker-compose"
+wpr-dev = "\"{{ config_root }}/bin/wpr\""
 
 [hooks]
 postinstall = "mise run dev:setup"
 
 [settings]
 lockfile = true
-# Allow hooks
 experimental = true
 # This gives tools installed by project mise priority in PATH. For example, this prevents
 # a Node installation outside the project from being used instead of the one installed here.

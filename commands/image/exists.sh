@@ -1,3 +1,6 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+
 # Check whether a WP Runtime image already exists
 
 requires_wpr_project

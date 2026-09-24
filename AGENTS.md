@@ -37,7 +37,7 @@
 - The observed automated validation focuses on shell formatting.
 - Local hook: `hk.pkl` runs `shfmt` on `**/*.{sh,bash}` at `pre-commit`.
 - CI workflow: `.github/workflows/format.yml` runs `shfmt -w .` when shell scripts or formatting files change.
-- Local task: `mise run format-all` runs `shfmt -w .`.
+- Local task: `mise run format` runs `shfmt -w .`.
 - Do not assume a test suite, type checking, or linting beyond what is explicitly configured in the repository.
 
 ## Areas requiring care

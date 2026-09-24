@@ -1,3 +1,5 @@
+#!/usr/bin/env bash
+
 # Prevent the script from being loaded more than once
 [[ -n "${__WPR_LIB_DOCKER_LOADED:-}" ]] && return 0
 __WPR_LIB_DOCKER_LOADED=1

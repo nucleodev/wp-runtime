@@ -1,3 +1,6 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+
 # Stop and remove containers and networks created by up
 
 requires_wpr_project

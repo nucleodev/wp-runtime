@@ -1,3 +1,6 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+
 # Build an image for website development with specific PHP and Node versions
 
 ##

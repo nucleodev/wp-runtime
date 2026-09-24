@@ -1,3 +1,6 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+
 # Remove all WP Runtime images
 
 echo "Isso removerá todas as imagens do WP Runtime."

@@ -1,3 +1,6 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+
 # Generate the completion script for the current shell
 
 shell="${usage_shell:?--shell é obrigatório}"
