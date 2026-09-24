@@ -36,8 +36,9 @@ jobs:
         env:
           # Disable hooks
           MISE_NO_HOOKS: '1'
+          # Prevent install from changing mise.lock
+          MISE_LOCKED: '1'
         with:
-          #version: 2026.9.4
           install: true # Executar `mise install`
           cache: true # Use the GitHub cache
           cache_key_prefix: 'mise-v0' # Prefix for "cache_key" to force a cache refresh if needed
