@@ -18,29 +18,28 @@ mise use -g github:nucleodev/wp-runtime@latest
 mise upgrade github:nucleodev/wp-runtime@latest
 ```
 
-# Configurar Autocomplete
+## Configure autocomplete
 
-## Bash
+#### Bash
+
+> Note: The `bash-completion` package is required because the generated script uses its helper functions.
 
 ```bash
-mkdir -p ~/.bash_completions
-wpr completion bash > ~/.bash_completions/wpr.bash
-echo 'source ~/.bash_completions/wpr.bash' >> ~/.bashrc
+echo '[[ $- == *i* ]] && command -v wpr >/dev/null 2>&1 && source <(wpr completion bash)' >> ~/.bashrc
+````
+
+#### ZSH
+
+> Note: ZSH completion must be initialized (`compinit`). Frameworks such as Oh My Zsh usually do this automatically.
+
+```zsh
+echo 'command -v wpr >/dev/null 2>&1 && source <(wpr completion zsh)' >> ~/.zshrc
 ```
 
-## ZSH
+#### Fish
 
-```bash
-mkdir -p ~/.zsh_completions
-wpr completion zsh > ~/.zsh_completions/_wpr
-echo 'source ~/.zsh_completions/_wpr' >> ~/.zshrc
-```
-
-## Fish
-
-```bash
-mkdir -p ~/.config/fish/completions
-wpr completion fish > ~/.config/fish/completions/wpr.fish
+```fish
+printf '\nif status is-interactive; and type -q wpr\n    wpr completion fish | source\nend\n' >> ~/.config/fish/config.fish
 ```
 
 ## Configuration model
