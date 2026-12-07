@@ -34,6 +34,4 @@ postinstall = "mise run dev:setup"
 [settings]
 lockfile = true
 experimental = true
-# This gives tools installed by project mise priority in PATH. For example, this prevents
-# a Node installation outside the project from being used instead of the one installed here.
 activate_aggressive = true

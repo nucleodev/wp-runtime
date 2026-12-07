@@ -59,7 +59,7 @@ services:
       - default
 
   mariadb:
-    image: "mariadb:${WPR_MARIADB__VERSION:-10.11}"
+    image: "mariadb:${WPR_MARIADB__VERSION:-12.3}"
     container_name: "${_WPR_PROJECT_NAME:?}-mariadb"
     restart: "${WPR_RUNTIME__RESTART:-no}"
     environment:
@@ -69,9 +69,10 @@ services:
       MARIADB_USER: "${WPR_WORDPRESS__DB_USER:-user}"
       MARIADB_PASSWORD: "${WPR_WORDPRESS__DB_PASSWORD:-pass}"
       MARIADB_DATABASE: "${WPR_WORDPRESS__DB_NAME:-wordpress}"
+      MARIADB_AUTO_UPGRADE: 1
     ports:
       - "${WPR_MARIADB__PORT:-3306}:3306"
-    command: ["mysqld", "--innodb-flush-method=fsync"]
+    command: ["mariadbd", "--loose-innodb-data-file-buffering=ON"]
     networks:
       - default
 

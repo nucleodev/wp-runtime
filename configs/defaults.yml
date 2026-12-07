@@ -19,7 +19,7 @@ webserver:
   port_ssl: 8443
 
 mariadb:
-  version: 10.11
+  version: 12.3
   port: 3306
   root_password: root
 

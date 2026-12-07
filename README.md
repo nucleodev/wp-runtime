@@ -184,7 +184,7 @@ webserver:
   port_ssl: 8443 # published HTTPS port
 
 mariadb:
-  version: 10.11 # database image version
+  version: 12.3 # database image version
   port: 3306 # published MariaDB port
 
 path_mappings:
