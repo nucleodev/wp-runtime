@@ -15,6 +15,8 @@
 /configs/** -export-ignore
 /docker -export-ignore
 /docker/** -export-ignore
+/docs -export-ignore
+/docs/** -export-ignore
 /lib -export-ignore
 /lib/** -export-ignore
 /LICENSE -export-ignore

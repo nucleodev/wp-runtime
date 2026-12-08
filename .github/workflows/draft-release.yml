@@ -6,11 +6,6 @@ on:
     branches:
       - main
 
-# Global values
-env:
-  ROCKETCHAT_WEBHOOK: ${{ secrets.ROCKETCHAT_WEBHOOK || '' }}
-  ROCKETCHAT_CHANNEL: ${{ secrets.ROCKETCHAT_CHANNEL || '#github_actions' }}
-
 concurrency:
   group: draft-release-${{ github.base_ref }}
   cancel-in-progress: true
@@ -65,8 +60,17 @@ jobs:
           echo "Resolved wp-runtime version: $VERSION"
           echo "Release tag: $TAG"
 
+      - name: Decide whether a draft is needed
+        id: release_decision
+        if: ${{ github.actor != 'nektos/act' }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.version.outputs.tag }}
+        run: bash .github/scripts/check-release.sh
+
       # Build the package in the format required for installation via Mise
       - name: Build Mise package
+        if: ${{ github.actor == 'nektos/act' || steps.release_decision.outputs.create_draft == 'true' }}
         id: package
         shell: bash
         run: |
@@ -99,12 +103,12 @@ jobs:
 
       # Create or update the draft release
       - name: Create or update draft release
-        if: ${{ github.actor != 'nektos/act' }}
+        if: ${{ steps.release_decision.outputs.create_draft == 'true' && github.actor != 'nektos/act' }}
         uses: ncipollo/release-action@v1
         with:
           name: ${{ steps.version.outputs.tag }}
           tag: ${{ steps.version.outputs.tag }}
-          commit: ${{ github.sha }}
+          commit: ${{ github.event.pull_request.merge_commit_sha }}
           draft: true
           prerelease: false
           generateReleaseNotes: true
@@ -119,17 +123,3 @@ jobs:
           replacesArtifacts: true
           # Remove old artifacts before uploading new ones
           removeArtifacts: true
-
-      # Notify the status of draft release creation
-      - name: Rocket.Chat Notification
-        uses: RocketChat/Rocket.Chat.GitHub.Action.Notification@master
-        if: ${{ failure() && env.ROCKETCHAT_WEBHOOK != '' }}
-        with:
-          type: ${{ job.status }}
-          job_name: '🤖 *WP Runtime - Draft release*'
-          icon_emoji: "${{ job.status == 'failure' && ':beetle:' || ':rocket:' }}"
-          username: ${{ github.repository }}
-          channel: ${{ env.ROCKETCHAT_CHANNEL }}
-          url: ${{ env.ROCKETCHAT_WEBHOOK }}
-          commit: true
-          token: ${{ secrets.GITHUB_TOKEN }}

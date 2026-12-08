@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 
 #MISE description="Configura o ambiente de desenvolvimento"
+#MISE alias=["dev:setup"]
 
 set -euo pipefail
 
