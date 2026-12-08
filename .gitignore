@@ -1,4 +1,5 @@
 ### Project
+/.tmp/
 /.wp-runtime/
 /**/wp-runtime.override.yml
 /**/wp-runtime.override.yaml
@@ -103,4 +104,3 @@ yarn-error.*
 .history/
 
 ### Unorganized
-/.tmp/
