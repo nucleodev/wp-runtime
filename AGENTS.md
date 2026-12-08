@@ -7,7 +7,7 @@
 ## Project overview
 - This repository maintains the Bash-based `wpr` CLI for starting local WordPress development environments with Docker.
 - The main workflow combines `docker compose`, building the `nucleodev/wp-runtime` image, Nginx, PHP-FPM, MariaDB, and Node.
-- The project uses `mise` to install tools and bootstrap the local environment; `mise.toml` defines `postinstall = "mise run dev:setup"`.
+- The project uses `mise` to install tools and bootstrap the local environment; `mise.toml` defines `postinstall = "mise run setup"`.
 
 ## Where to find things
 - `bin/wpr`: CLI entry point; bootstraps `usage`, validates dependencies, and resolves commands.
@@ -22,7 +22,7 @@
 - `.scratch/`: drafts and experiments; do not treat them as authoritative without confirmation.
 
 ## Observed conventions
-- `bin/wpr`, `mise-tasks/dev/setup.sh`, and `commands/image/clear.sh` use `set -euo pipefail`; preserve that pattern when editing similar executable scripts.
+- `bin/wpr`, `mise-tasks/setup.sh`, and `commands/image/clear.sh` use `set -euo pipefail`; preserve that pattern when editing similar executable scripts.
 - Files in `lib/` use loading guards (`__WPR_*_LOADED`) and export reusable functions; follow this pattern when extending existing libraries.
 - The consuming project configuration is read from `wp-runtime.yml|yaml`, optionally overridden by `wp-runtime.override.yml|yaml`, with `configs/defaults.yml` as fallback; preserve this hierarchy when changing configuration loading.
 - Local development SSL certificates must be generated in the consuming project under `.wp-runtime/ssl`, rather than tracked as repository artifacts.
@@ -43,13 +43,13 @@
 ## Areas requiring care
 - `docker/Dockerfile` and `docker/rootfs/` affect the base image and the entire runtime.
 - `templates/compose.yaml` defines the CLI fallback/base Compose file, and `commands/docker/compose.sh` controls its selection and assembly.
-- `mise.toml`, `mise-tasks/dev/setup.sh`, `hk.pkl`, and `.github/workflows/format.yml` affect bootstrap, hooks, and local/CI automation.
+- `mise.toml`, `mise-tasks/setup.sh`, `hk.pkl`, and `.github/workflows/format.yml` affect bootstrap, hooks, and local/CI automation.
 - `commands/image/clear.sh` is destructive and removes Docker images; retain the existing interactive confirmation.
 - Avoid reading or exposing real contents of `.env`, `.secrets`, and `templates/nginx/ssl/` unless explicitly needed.
 
 ## Authoritative sources
 - CLI workflow and commands: `wpr.usage.kdl` and `bin/wpr`.
-- Local setup and hooks: `mise.toml`, `mise-tasks/dev/setup.sh`, and `hk.pkl`.
+- Local setup and hooks: `mise.toml`, `mise-tasks/setup.sh`, and `hk.pkl`.
 - Formatting conventions: `.editorconfig` and `.github/workflows/format.yml`.
 - Defaults and configuration structure: `configs/defaults.yml` and `config-example/wp-runtime.yml`.
 - Runtime stack: `templates/compose.yaml`, `commands/docker/compose.sh`, and `docker/Dockerfile`.

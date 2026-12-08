@@ -29,7 +29,7 @@ GROUP_ID = """{% if os_family() == "unix" %}{{ exec(command='id -g') | trim }}{%
 wpr-dev = "\"{{ config_root }}/bin/wpr\""
 
 [hooks]
-postinstall = "mise run dev:setup"
+postinstall = "mise run setup"
 
 [settings]
 lockfile = true
