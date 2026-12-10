@@ -67,6 +67,25 @@ export WPR_SSL_DIR
 WPR_SERVICES_JSON="$(build_wpr_services_payload_json "$model_file")"
 export WPR_SERVICES_JSON
 
+# PHP limits and directives go to a generated ini file mounted in the wordpress service; the php-fpm pool,
+# generated inside the container, only needs these values.
+write_wpr_php_ini "$model_file" "$(jq -r '.paths.php_ini_file' "$model_file")"
+
+WPR_PHP__MAX_EXECUTION_TIME="$(jq -r '.php_effective.max_execution_time' "$model_file")"
+export WPR_PHP__MAX_EXECUTION_TIME
+
+WPR_PHP__FPM__AVG_MEM_PER_CHILD_MB="$(jq -r '.php_effective.fpm.avg_mem_per_child_mb' "$model_file")"
+export WPR_PHP__FPM__AVG_MEM_PER_CHILD_MB
+
+WPR_PHP__FPM__MAX_REQUESTS="$(jq -r '.php_effective.fpm.max_requests' "$model_file")"
+export WPR_PHP__FPM__MAX_REQUESTS
+
+WPR_NGINX__CLIENT_MAX_BODY_SIZE="$(jq -r '.nginx.client_max_body_size' "$model_file")"
+export WPR_NGINX__CLIENT_MAX_BODY_SIZE
+
+WPR_NGINX__FASTCGI_READ_TIMEOUT="$(jq -r '.nginx.fastcgi_read_timeout' "$model_file")"
+export WPR_NGINX__FASTCGI_READ_TIMEOUT
+
 if ! current_builder_version="$(get_docker_image_builder_version "$_WPR_IMAGE_NAME:${WPR_RUNTIME__IMAGE_TAG:?}" 2>/dev/null)" \
     || [[ "$_WPR_VERSION" != "$current_builder_version" ]]; then
     echo "Imagem \"$_WPR_IMAGE_NAME:$WPR_RUNTIME__IMAGE_TAG\" não encontrada ou não compatível com a versão $_WPR_VERSION do WP Runtime. Executando build..."
@@ -168,10 +187,11 @@ build_wpr_override() {
         ([(
             $m.active_project.host_path + ":" + $m.active_project.container_path
         )] + ($m.mapped_projects | map(.host_path + ":" + .container_path))) as $wordpressProjectVolumes |
+        [($m.paths.php_ini_file + ":/usr/local/etc/php/conf.d/zz-wp-runtime.ini:ro")] as $phpIniVolumes |
         {
             services: {
                 wordpress: {
-                    volumes: ($webVolumes + ($packageMapped | map(.host_path + ":" + .container_path)) + $wordpressProjectVolumes | unique),
+                    volumes: (($webVolumes + ($packageMapped | map(.host_path + ":" + .container_path)) + $wordpressProjectVolumes | unique) + $phpIniVolumes),
                     tmpfs: $wordpressTmpfs
                 },
                 nginx: {

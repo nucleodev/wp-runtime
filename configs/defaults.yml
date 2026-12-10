@@ -1,5 +1,5 @@
 runtime:
-  php_version: 8.2
+  php_version: 8.3
   node_version: 22
   include_sqlsrv: false
   restart: no
@@ -39,3 +39,13 @@ dev:
       - dev
       - watch
       - start
+
+php:
+  profile: medium
+  max_input_time: 60
+  max_input_vars: 2000
+  ini:
+    display_errors: false
+  fpm:
+    avg_mem_per_child_mb: 64
+    max_requests: 1000

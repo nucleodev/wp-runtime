@@ -11,8 +11,24 @@ build_wpr_model_file "$model_file"
 
 output_format="${usage_format:-table}"
 
+# Hide values whose keys look like secrets (passwords, tokens, keys)
+masked_model_json="$(jq -c '
+    def masked: "********";
+    def mask_secrets:
+        walk(
+            if type == "object" then
+                with_entries(
+                    if (.key | test("pass|secret|token|key"; "i")) and (.value | type) != "object" and (.value | type) != "array" and (.value | type) != "boolean" then
+                        .value = masked
+                    else . end
+                )
+            else . end
+        );
+    mask_secrets
+' "$model_file")"
+
 if [[ "$output_format" == "json" ]]; then
-    cat "$model_file"
+    jq '.' <<<"$masked_model_json"
     exit 0
 elif [[ "$output_format" != "table" ]]; then
     echo "Formato inválido: $output_format" >&2
@@ -46,4 +62,29 @@ jq -r '
         )
     )
     | @tsv
-' "$model_file" | column -t -s $'\t'
+' <<<"$masked_model_json" | column -t -s $'\t'
+
+echo
+jq -r '
+    .php_effective as $php
+    | if $php.active_profile == null then
+        "PHP: nenhum perfil ativo"
+      else
+        "PHP: perfil \"\($php.active_profile)\""
+      end
+' <<<"$masked_model_json"
+
+jq -r '
+    .php_effective as $php
+    | .php_origins as $origins
+    | def value_label: if type == "string" then . else tojson end;
+    (
+        ["DIRETIVA", "VALOR", "ORIGEM"],
+        (["memory_limit", "upload_max_filesize", "post_max_size", "max_execution_time", "max_input_time", "max_input_vars"][]
+            | [., ($php[.] | value_label), ($origins[.] // "-")]),
+        ($php.fpm | to_entries[] | ["fpm." + .key, (.value | value_label), ($origins["fpm." + .key] // "-")]),
+        ($php.ini | to_entries[] | ["ini." + .key, (.value | value_label), ($origins["ini." + .key] // "-")]),
+        ["nginx.client_max_body_size", .nginx.client_max_body_size, "= post_max_size"]
+    )
+    | @tsv
+' <<<"$masked_model_json" | column -t -s $'\t'

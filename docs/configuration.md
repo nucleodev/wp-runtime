@@ -61,6 +61,29 @@ Defines the local database version and how it is exposed.
 - `mariadb.port`: published MariaDB port.
 - `mariadb.root_password`: MariaDB root user password.
 
+### `php`
+
+Defines PHP limits and directives applied to PHP-FPM and the PHP CLI, without rebuilding the image.
+
+- `php.profile`: base set of limits. Expected values: `small`, `medium`, or `large`. Default: `medium`.
+- `php.memory_limit`: PHP memory limit. Accepts a size (`256M`, `1G`) or `-1`. Default: from the profile.
+- `php.upload_max_filesize`: maximum upload file size. Default: from the profile.
+- `php.post_max_size`: maximum POST body size; also sets the Nginx `client_max_body_size`. Default: from the profile, raised to `upload_max_filesize` when that is larger.
+- `php.max_execution_time`: maximum script execution time, in seconds; the Nginx and PHP-FPM timeouts follow it. Default: from the profile.
+- `php.max_input_time`: maximum input parsing time, in seconds (`-1` for no limit). Default: `60`.
+- `php.max_input_vars`: maximum number of input variables. Default: `2000`.
+- `php.fpm.avg_mem_per_child_mb`: estimated memory per PHP-FPM worker, used to calculate `pm.max_children`. Default: `64`.
+- `php.fpm.max_requests`: requests handled by each PHP-FPM worker before it is restarted. Default: `1000`.
+- `php.ini`: additional PHP directives, such as `opcache.revalidate_freq` or `date.timezone`. Directives that load code (`extension`, `zend_extension`, `auto_prepend_file`, `auto_append_file`, `sendmail_path`, `mail.log`) are not accepted.
+
+Profiles, defined in `configs/php-profiles.yml`:
+
+- `small`: `upload_max_filesize: 15M`, `post_max_size: 20M`, `max_execution_time: 45`, `memory_limit: 96M`. Low limits for small sites with few uploads.
+- `medium`: `upload_max_filesize: 15M`, `post_max_size: 20M`, `max_execution_time: 60`, `memory_limit: 128M`. Balanced limits for common sites with moderate uploads.
+- `large`: `upload_max_filesize: 30M`, `post_max_size: 40M`, `max_execution_time: 180`, `memory_limit: 256M`. High limits for sites that process large files or heavier scripts.
+
+The profile provides the base values; any key set directly under `php` takes precedence over it.
+
 ### `path_mappings`
 
 Controls persistent local paths and additional projects loaded into the environment.
@@ -131,7 +154,7 @@ project:
   slug: my-theme # slug used for the logical name and container path
 
 runtime:
-  php_version: 8.2 # PHP version in the image
+  php_version: 8.3 # PHP version in the image
   node_version: 22 # Node version in the image
   include_sqlsrv: false # installs sqlsrv/pdo_sqlsrv when true
   restart: no # container restart policy: no, always, on-failure, or unless-stopped
@@ -172,6 +195,14 @@ dev:
       command: yarn watch # command executed in the WordPress container
       working_dir: . # project-relative directory
       autostart: true # starts automatically with the environment
+
+php:
+  profile: large # base limits: small, medium, or large
+  memory_limit: 512M # direct values take precedence over the profile
+  max_input_vars: 5000
+  ini: # additional PHP directives
+    opcache.revalidate_freq: 0
+    date.timezone: America/Sao_Paulo
 ```
 
 Optional local override:
@@ -199,7 +230,10 @@ The recommended convention is to keep generated directories under `.wp-runtime/`
 - `.wp-runtime/mariadb`
 - `.wp-runtime/ssl`
 - `.wp-runtime/home`
+- `.wp-runtime/php`
 
 Uploads are now always stored under `.wp-runtime/wordpress/wp-content/uploads`.
 
 Development SSL certificates are automatically generated in this directory when the environment starts. The runtime prefers `mkcert` when available and falls back to `openssl`.
+
+`.wp-runtime/php/zz-wp-runtime.ini` is generated from the `php` section every time the environment starts and is mounted read-only in the WordPress container.

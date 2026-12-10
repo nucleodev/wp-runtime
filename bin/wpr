@@ -12,6 +12,7 @@ export _WPR_DIR
 
 export _WPR_USAGE_SPEC_PATH="$_WPR_DIR/wpr.usage.kdl"
 export _WPR_DEFAULT_CONFIG_FILE="$_WPR_DIR/configs/defaults.yml"
+export _WPR_PHP_PROFILES_FILE="$_WPR_DIR/configs/php-profiles.yml"
 
 export _WPR_IMAGE_NAME="nucleodev/wp-runtime"
 
@@ -23,6 +24,7 @@ source "$_WPR_DIR/lib/docker.sh"
 source "$_WPR_DIR/lib/commands.sh"
 source "$_WPR_DIR/lib/project.sh"
 source "$_WPR_DIR/lib/manifest.sh"
+source "$_WPR_DIR/lib/php.sh"
 
 ##
 # Check whether required dependencies are installed.

@@ -525,6 +525,7 @@ write_wpr_manifest() {
     local mapped_services_json
     local mapped_dev_source
     local mapped_project_json
+    local php_resolved_json
 
     if [[ -z "$project_root" || -z "$config_file" || -z "$defaults_file" || -z "$output_file" ]]; then
         echo "Uso: write_wpr_manifest <project_root> <config_file> [override_file] <defaults_file> <output_file>" >&2
@@ -535,6 +536,25 @@ write_wpr_manifest() {
     elif [[ ! -f "$defaults_file" ]]; then
         echo "Arquivo de defaults não encontrado: $defaults_file" >&2
         return 2
+    fi
+
+    if ! php_resolved_json="$(resolve_wpr_php_json "$config_file" "$override_file" "$defaults_file")"; then
+        # Commands that only stop the environment (wpr down) must still work with an invalid PHP configuration
+        if ! is_true "${_WPR_IGNORE_INVALID_PHP_CONFIG:-}"; then
+            return 1
+        fi
+
+        echo "Aviso: configuração PHP inválida ignorada para encerrar o ambiente." >&2
+        php_resolved_json="$(jq -cn '{
+            effective: {
+                memory_limit: "128M", upload_max_filesize: "64M", post_max_size: "96M",
+                max_execution_time: 90, max_input_time: 60, max_input_vars: 2000,
+                ini: {}, fpm: {avg_mem_per_child_mb: 64, max_requests: 1000},
+                active_profile: null
+            },
+            origins: {},
+            profiles: []
+        }')"
     fi
 
     config_dir="$(dirname "$config_file")"
@@ -764,6 +784,7 @@ write_wpr_manifest() {
         --argjson wordpress "$wordpress_json" \
         --argjson webserver "$webserver_json" \
         --argjson mariadb "$mariadb_json" \
+        --argjson php "$php_resolved_json" \
         --argjson active_project "$active_project_json" \
         --argjson mapped_projects "$mapped_projects_json" \
         --argjson services "$all_services_json" \
@@ -779,6 +800,16 @@ write_wpr_manifest() {
             wordpress: $wordpress,
             webserver: $webserver,
             mariadb: $mariadb,
+            php_effective: $php.effective,
+            php_origins: $php.origins,
+            php_profiles: $php.profiles,
+            nginx: {
+                client_max_body_size: $php.effective.post_max_size,
+                fastcgi_read_timeout: (
+                    if $php.effective.max_execution_time == 0 then "3600s"
+                    else "\($php.effective.max_execution_time + 10)s" end
+                )
+            },
             paths: {
                 wordpress_root_dir: $wordpress_root_dir,
                 mariadb_data_dir: $mariadb_data_dir,
@@ -786,7 +817,8 @@ write_wpr_manifest() {
                 npm_cache_dir: $npm_cache_dir,
                 yarn_cache_dir: $yarn_cache_dir,
                 composer_cache_dir: $composer_cache_dir,
-                corepack_cache_dir: $corepack_cache_dir
+                corepack_cache_dir: $corepack_cache_dir,
+                php_ini_file: ($project_root + "/.wp-runtime/php/zz-wp-runtime.ini")
             },
             active_project: $active_project,
             mapped_projects: $mapped_projects,

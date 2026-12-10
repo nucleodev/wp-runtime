@@ -12,12 +12,16 @@
 ## Where to find things
 - `bin/wpr`: CLI entry point; bootstraps `usage`, validates dependencies, and resolves commands.
 - `wpr.usage.kdl`: specification of CLI commands and aliases.
-- `commands/`: subcommand implementations (`dev/`, `docker/`, `image/`).
-- `lib/`: shared helpers for dependencies, command resolution, and YAML configuration loading.
+- `commands/`: subcommand implementations (`docker/`, `image/`, `projects/`, plus `up.sh` and `down.sh`).
+- `lib/`: shared helpers for dependencies, command resolution, YAML configuration loading (`manifest.sh`),
+  and PHP configuration resolution (`php.sh`).
 - `configs/defaults.yml`: default environment values.
+- `configs/php-profiles.yml`: fixed PHP profiles (`small`, `medium`, `large`) selected with `php.profile`.
 - `templates/compose.yaml`: base Compose file used when the target project does not provide one.
 - `templates/dip.yml` defines the base Dip interactions; the actual Compose file for `wpr docker:dip` must still be resolved by `commands/docker/compose.sh` to avoid drift from the active stack.
-- `docker/`: Dockerfile for the `wp-runtime` image, Nginx/PHP configuration, and entry points.
+- `docker/`: Dockerfile for the `wp-runtime` image, Nginx/PHP configuration, and entry points. PHP limits are
+  written by `wpr` to `.wp-runtime/php/zz-wp-runtime.ini` in the project and mounted in `conf.d` (FPM and CLI); the
+  php-fpm pool is still generated at container start by `wp-runtime-generate-fpm-conf.sh`.
 - `mise-tasks/`: local setup and formatting automation.
 - `.scratch/`: drafts and experiments; do not treat them as authoritative without confirmation.
 
@@ -51,7 +55,7 @@
 - CLI workflow and commands: `wpr.usage.kdl` and `bin/wpr`.
 - Local setup and hooks: `mise.toml`, `mise-tasks/setup.sh`, and `hk.pkl`.
 - Formatting conventions: `.editorconfig` and `.github/workflows/format.yml`.
-- Defaults and configuration structure: `configs/defaults.yml` and `config-example/wp-runtime.yml`.
+- Defaults and configuration structure: `configs/defaults.yml` and `docs/configuration.md`.
 - Runtime stack: `templates/compose.yaml`, `commands/docker/compose.sh`, and `docker/Dockerfile`.
 
 ## Maintaining this file
