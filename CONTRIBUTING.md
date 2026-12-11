@@ -72,3 +72,6 @@ Review the draft and publish it manually. An already published package is never 
 | Breaks compatibility with the previous version                | **MAJOR** |
 | Adds functionality without breaking compatibility             | **MINOR** |
 | Fixes or improves behavior without changing the public API    | **PATCH** |
+
+While the version is `0.x`, the public API is not considered stable: changes that break compatibility bump the
+**MINOR** version (for example, `0.1.8` to `0.2.0`), and all other changes bump the **PATCH** version.
