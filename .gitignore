@@ -1,38 +1,53 @@
 ### Project
+/.playwright-mcp/
+/.scratch/
 /.tmp/
-/.wp-runtime/
-/**/wp-runtime.override.yml
-/**/wp-runtime.override.yaml
 /data/
 /dist/
-/.scratch/
 /wordpress/
 .env
 .env*.local
 
+### WP Runtime
+.wp-runtime/
+wp-runtime.override.yml
+wp-runtime.override.yaml
+
+### Superpowers
+/.superpowers/
+/docs/superpowers/
+
 ### Codex
-/.codex
+/.codex*
+/.agents/*
+!/.agents/skills
+/.worktrees/
 
 ### Claude
-/.claude/settings.local.json
-/.claude/worktrees/
 /.claude/projects/
+/.claude/worktrees/
+/.claude/settings.local.json
 
 ### OpenClaude
+/.openclaude/projects/
+/.openclaude/worktrees/
+/.openclaude/settings.local.json
 
 ### Copilot
 /.copilot*
 
 ### Docker
-/**/docker-compose.override.yml
+compose.override.yaml
+compose.override.yml
+docker-compose.override.yaml
+docker-compose.override.yml
 
 ### Composer
-/**/composer.phar
-/**/vendor/
+vendor/
 
 ### Node NPM
-/node_modules/
-/.eslintcache/
+node_modules/
+.eslintcache/
 
 # debug
 npm-debug.*
@@ -52,6 +67,18 @@ yarn-error.*
 
 # Comentar ao usar o modo "Zero-installs"
 .pnp.*
+
+### Python
+venv/
+.pytest_cache/
+__pycache__/
+
+### Mise
+# Overrides locais
+mise.local.toml
+mise.*.local.toml
+mise.local.lock
+mise.*.local.lock
 
 ### Github Actions
 /.env.act
