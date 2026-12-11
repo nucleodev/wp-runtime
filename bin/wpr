@@ -12,7 +12,6 @@ export _WPR_DIR
 
 export _WPR_USAGE_SPEC_PATH="$_WPR_DIR/wpr.usage.kdl"
 export _WPR_DEFAULT_CONFIG_FILE="$_WPR_DIR/configs/defaults.yml"
-export _WPR_PHP_PROFILES_FILE="$_WPR_DIR/configs/php-profiles.yml"
 
 export _WPR_IMAGE_NAME="nucleodev/wp-runtime"
 

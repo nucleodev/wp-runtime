@@ -8,7 +8,14 @@ load_wpr_runtime_env "$_WPR_CONFIG_FILE" "$_WPR_DEFAULT_CONFIG_FILE"
 
 model_file="$(mktemp)"
 override_file="$(mktemp)"
-trap 'rm -f "$model_file" "$override_file"' EXIT
+php_pending_state_file="$(mktemp)"
+trap 'rm -f "$model_file" "$override_file" "$php_pending_state_file"' EXIT
+
+# Only commands that apply the PHP configuration need it to be valid. The others (stop, down, ps, exec, run, config,
+# ...) use the applied configuration, so they keep working while the project files hold an invalid one.
+if ! wpr_compose_applies_php_config "$@"; then
+    export _WPR_IGNORE_INVALID_PHP_CONFIG=1
+fi
 
 build_wpr_model_file "$model_file"
 prepare_wpr_host_paths "$model_file"
@@ -67,23 +74,56 @@ export WPR_SSL_DIR
 WPR_SERVICES_JSON="$(build_wpr_services_payload_json "$model_file")"
 export WPR_SERVICES_JSON
 
-# PHP limits and directives go to a generated ini file mounted in the wordpress service; the php-fpm pool,
-# generated inside the container, only needs these values.
-write_wpr_php_ini "$model_file" "$(jq -r '.paths.php_ini_file' "$model_file")"
+# PHP directives go to a generated ini file mounted in the wordpress service; the PHP-FPM pool, generated inside the
+# container, and Nginx receive their limits as environment variables. A PHP state holds the ini file and those values:
+# - commands that apply the PHP configuration (up, create, watch) use a pending state, built from the current
+#   configuration with a new ini file, and record it as applied only once the containers are created with it;
+# - the other commands use the applied state (php_dir/applied.json), so every container gets an ini and environment
+#   that match. When there is none yet, they use a temporary state built from the current configuration, never
+#   recorded as applied.
+# The ini files are never rewritten, so running containers keep theirs until they are recreated. They are removed only
+# after an apply succeeds, when every container of the project was created with the new one: a failed apply may have
+# recreated some containers with its ini, so its files stay until the next successful apply removes them. A one-off
+# container created by run before an apply keeps working while it runs, but must be recreated to start again.
+php_dir="$(jq -r '.paths.php_dir' "$model_file")"
+php_state_file="$php_dir/applied.json"
+php_applied_ini_file=""
+# A state in another format (or unreadable) is treated as missing: it is written again from the current configuration
+if is_wpr_php_state_current "$php_state_file"; then
+    php_applied_ini_file="$php_dir/$(jq -r '.ini_file // ""' "$php_state_file")"
+fi
 
-WPR_PHP__MAX_EXECUTION_TIME="$(jq -r '.php_effective.max_execution_time' "$model_file")"
-export WPR_PHP__MAX_EXECUTION_TIME
+php_applying=false
+if wpr_compose_applies_php_config "$@"; then
+    php_applying=true
+    php_ini_file="$(write_wpr_php_ini_file "$model_file" "$php_dir")"
+    write_wpr_php_state "$model_file" "$php_ini_file" "$php_pending_state_file"
+    php_values_file="$php_pending_state_file"
+else
+    php_values_file="$php_state_file"
+    if [[ ! -f "$php_applied_ini_file" ]]; then
+        php_ini_file="$(write_wpr_php_ini_file "$model_file" "$php_dir")"
+        write_wpr_php_state "$model_file" "$php_ini_file" "$php_pending_state_file"
+        php_values_file="$php_pending_state_file"
+    fi
+fi
 
-WPR_PHP__FPM__AVG_MEM_PER_CHILD_MB="$(jq -r '.php_effective.fpm.avg_mem_per_child_mb' "$model_file")"
+WPR_PHP__INI_FILE="$php_dir/$(jq -r '.ini_file' "$php_values_file")"
+export WPR_PHP__INI_FILE
+
+WPR_PHP__FPM__AVG_MEM_PER_CHILD_MB="$(jq -r '.fpm.avg_mem_per_child_mb' "$php_values_file")"
 export WPR_PHP__FPM__AVG_MEM_PER_CHILD_MB
 
-WPR_PHP__FPM__MAX_REQUESTS="$(jq -r '.php_effective.fpm.max_requests' "$model_file")"
-export WPR_PHP__FPM__MAX_REQUESTS
+WPR_PHP__FPM__REQUEST_TERMINATE_TIMEOUT="$(jq -r '.fpm.request_terminate_timeout' "$php_values_file")"
+export WPR_PHP__FPM__REQUEST_TERMINATE_TIMEOUT
 
-WPR_NGINX__CLIENT_MAX_BODY_SIZE="$(jq -r '.nginx.client_max_body_size' "$model_file")"
+WPR_PHP__FPM__PM__MAX_REQUESTS="$(jq -r '.fpm.pm.max_requests' "$php_values_file")"
+export WPR_PHP__FPM__PM__MAX_REQUESTS
+
+WPR_NGINX__CLIENT_MAX_BODY_SIZE="$(jq -r '.nginx.client_max_body_size' "$php_values_file")"
 export WPR_NGINX__CLIENT_MAX_BODY_SIZE
 
-WPR_NGINX__FASTCGI_READ_TIMEOUT="$(jq -r '.nginx.fastcgi_read_timeout' "$model_file")"
+WPR_NGINX__FASTCGI_READ_TIMEOUT="$(jq -r '.nginx.fastcgi_read_timeout' "$php_values_file")"
 export WPR_NGINX__FASTCGI_READ_TIMEOUT
 
 if ! current_builder_version="$(get_docker_image_builder_version "$_WPR_IMAGE_NAME:${WPR_RUNTIME__IMAGE_TAG:?}" 2>/dev/null)" \
@@ -165,6 +205,7 @@ build_wpr_override() {
     fi
 
     jq -n \
+        --arg php_ini_file "${WPR_PHP__INI_FILE:?}" \
         --slurpfile manifest "$model_json_file" '
         ($manifest[0]) as $m |
         ($m.active_project.container_path | startswith("/var/www/html/")) as $activeInWeb |
@@ -187,11 +228,15 @@ build_wpr_override() {
         ([(
             $m.active_project.host_path + ":" + $m.active_project.container_path
         )] + ($m.mapped_projects | map(.host_path + ":" + .container_path))) as $wordpressProjectVolumes |
-        [($m.paths.php_ini_file + ":/usr/local/etc/php/conf.d/zz-wp-runtime.ini:ro")] as $phpIniVolumes |
+        [($php_ini_file + ":/usr/local/etc/php/conf.d/zz-wp-runtime.ini:ro")] as $phpIniVolumes |
         {
             services: {
                 wordpress: {
-                    volumes: (($webVolumes + ($packageMapped | map(.host_path + ":" + .container_path)) + $wordpressProjectVolumes | unique) + $phpIniVolumes),
+                    volumes: (
+                        ($webVolumes + ($packageMapped | map(.host_path + ":" + .container_path))
+                            + $wordpressProjectVolumes | unique)
+                        + $phpIniVolumes
+                    ),
                     tmpfs: $wordpressTmpfs
                 },
                 nginx: {
@@ -207,7 +252,28 @@ build_wpr_override() {
 
 build_wpr_override "$model_file" >"$override_file"
 
-run_docker_compose \
-    --project-name "$_WPR_PROJECT_NAME" \
-    --project-directory "$_WPR_PROJECT_ROOT" \
-    "${compose_files[@]}" -f "$override_file" "${compose_override_files[@]}" "$@"
+compose_base_args=(
+    --project-name "$_WPR_PROJECT_NAME"
+    --project-directory "$_WPR_PROJECT_ROOT"
+    "${compose_files[@]}" -f "$override_file" "${compose_override_files[@]}"
+)
+compose_args=("$@")
+
+if [[ "$php_applying" == true ]]; then
+    # Create the containers with the pending PHP state first, and record it as applied only when that succeeds: a
+    # failure leaves the containers, the applied state and the ini files on the previous configuration. up and watch
+    # run attached for the whole session, so their own exit status cannot tell when the configuration was applied.
+    mapfile -t compose_create_args < <(wpr_compose_create_args "$@")
+    run_docker_compose "${compose_base_args[@]}" "${compose_create_args[@]}"
+
+    mv -f "$php_pending_state_file" "$php_state_file"
+    prune_wpr_php_ini_files "$php_dir" "$WPR_PHP__INI_FILE"
+
+    # The containers were just (re)created: do not recreate them again
+    compose_args=()
+    for compose_arg in "$@"; do
+        [[ "$compose_arg" == "--force-recreate" ]] || compose_args+=("$compose_arg")
+    done
+fi
+
+run_docker_compose "${compose_base_args[@]}" "${compose_args[@]}"

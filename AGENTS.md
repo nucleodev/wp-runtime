@@ -15,13 +15,15 @@
 - `commands/`: subcommand implementations (`docker/`, `image/`, `projects/`, plus `up.sh` and `down.sh`).
 - `lib/`: shared helpers for dependencies, command resolution, YAML configuration loading (`manifest.sh`),
   and PHP configuration resolution (`php.sh`).
-- `configs/defaults.yml`: default environment values.
-- `configs/php-profiles.yml`: fixed PHP profiles (`small`, `medium`, `large`) selected with `php.profile`.
+- `configs/defaults.yml`: default environment values, including the `php.ini` and `php.fpm` defaults.
 - `templates/compose.yaml`: base Compose file used when the target project does not provide one.
 - `templates/dip.yml` defines the base Dip interactions; the actual Compose file for `wpr docker:dip` must still be resolved by `commands/docker/compose.sh` to avoid drift from the active stack.
 - `docker/`: Dockerfile for the `wp-runtime` image, Nginx/PHP configuration, and entry points. PHP limits are
-  written by `wpr` to `.wp-runtime/php/zz-wp-runtime.ini` in the project and mounted in `conf.d` (FPM and CLI); the
-  php-fpm pool is still generated at container start by `wp-runtime-generate-fpm-conf.sh`.
+  written by `wpr` to `.wp-runtime/php/zz-wp-runtime.<checksum>.ini` in the project and mounted in `conf.d` (FPM and
+  CLI); the php-fpm pool is still generated at container start by `wp-runtime-generate-fpm-conf.sh`.
+- PHP configuration changes are applied only by commands that recreate containers (`up`, `create`, `watch`);
+  `commands/docker/compose.sh` records the applied state in `.wp-runtime/php/applied.json`, which every other command
+  reuses so the ini and container environment stay in step.
 - `mise-tasks/`: local setup and formatting automation.
 - `.scratch/`: drafts and experiments; do not treat them as authoritative without confirmation.
 
@@ -42,7 +44,9 @@
 - Local hook: `hk.pkl` runs `shfmt` on `**/*.{sh,bash}` at `pre-commit`.
 - CI workflow: `.github/workflows/format.yml` runs `shfmt -w .` when shell scripts or formatting files change.
 - Local task: `mise run format` runs `shfmt -w .`.
-- Do not assume a test suite, type checking, or linting beyond what is explicitly configured in the repository.
+- Tests: `tests/` uses Python `unittest` (`mise run test`); `tests/test_php_config.py` covers PHP configuration
+  resolution and the PHP-FPM pool generator.
+- Do not assume type checking or linting beyond what is explicitly configured in the repository.
 
 ## Areas requiring care
 - `docker/Dockerfile` and `docker/rootfs/` affect the base image and the entire runtime.

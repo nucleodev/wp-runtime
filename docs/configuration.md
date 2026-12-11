@@ -63,26 +63,113 @@ Defines the local database version and how it is exposed.
 
 ### `php`
 
-Defines PHP limits and directives applied to PHP-FPM and the PHP CLI, without rebuilding the image.
+Defines PHP directives and PHP-FPM options applied without rebuilding the image. Values follow the same hierarchy as
+the rest of the configuration: `configs/defaults.yml`, then `wp-runtime.yml`, then `wp-runtime.override.yml|yaml`.
+Use the project file for values shared with the team (for example, limits close to production) and the override to
+test other values locally. Empty or `null` values fall back to the lower layer.
 
-- `php.profile`: base set of limits. Expected values: `small`, `medium`, or `large`. Default: `medium`.
-- `php.memory_limit`: PHP memory limit. Accepts a size (`256M`, `1G`) or `-1`. Default: from the profile.
-- `php.upload_max_filesize`: maximum upload file size. Default: from the profile.
-- `php.post_max_size`: maximum POST body size; also sets the Nginx `client_max_body_size`. Default: from the profile, raised to `upload_max_filesize` when that is larger.
-- `php.max_execution_time`: maximum script execution time, in seconds; the Nginx and PHP-FPM timeouts follow it. Default: from the profile.
-- `php.max_input_time`: maximum input parsing time, in seconds (`-1` for no limit). Default: `60`.
-- `php.max_input_vars`: maximum number of input variables. Default: `2000`.
-- `php.fpm.avg_mem_per_child_mb`: estimated memory per PHP-FPM worker, used to calculate `pm.max_children`. Default: `64`.
-- `php.fpm.max_requests`: requests handled by each PHP-FPM worker before it is restarted. Default: `1000`.
-- `php.ini`: additional PHP directives, such as `opcache.revalidate_freq` or `date.timezone`. Directives that load code (`extension`, `zend_extension`, `auto_prepend_file`, `auto_append_file`, `sendmail_path`, `mail.log`) are not accepted.
+Defaults:
 
-Profiles, defined in `configs/php-profiles.yml`:
+```yaml
+php:
+  ini:
+    memory_limit: 128M
+    upload_max_filesize: 64M
+    post_max_size: 96M
+    max_execution_time: 90
+    max_input_time: 60
+    max_input_vars: 2000
+    display_errors: false
 
-- `small`: `upload_max_filesize: 15M`, `post_max_size: 20M`, `max_execution_time: 45`, `memory_limit: 96M`. Low limits for small sites with few uploads.
-- `medium`: `upload_max_filesize: 15M`, `post_max_size: 20M`, `max_execution_time: 60`, `memory_limit: 128M`. Balanced limits for common sites with moderate uploads.
-- `large`: `upload_max_filesize: 30M`, `post_max_size: 40M`, `max_execution_time: 180`, `memory_limit: 256M`. High limits for sites that process large files or heavier scripts.
+  fpm:
+    avg_mem_per_child_mb: 64
+    # request_terminate_timeout: automatic (see below)
+    pm:
+      max_requests: 1000
+```
 
-The profile provides the base values; any key set directly under `php` takes precedence over it.
+#### `php.ini`
+
+PHP directives written to `.wp-runtime/php/zz-wp-runtime.<checksum>.ini`, mounted in `conf.d` as `zz-wp-runtime.ini`
+and read by PHP-FPM and the PHP CLI.
+Every PHP directive is set here, with its full name as the key (`opcache.revalidate_freq`, not a nested `opcache`
+object). The list is open: directives besides the defaults above are accepted.
+
+- Values must be text, numbers, or booleans (`true`/`false` are written as `On`/`Off`); line breaks, null characters,
+  and `${` are rejected.
+- Strings are written quoted, so PHP keeps them as text (`session.cookie_samesite: NONE` stays `"NONE"` instead of
+  becoming a boolean). The exceptions are single `E_*` constants and constant expressions, such as
+  `error_reporting: E_ALL & ~(E_DEPRECATED | E_STRICT)`, written unquoted so PHP evaluates them: constants or integers
+  joined by `&`, `|`, and `^`, with `~`, `!`, and parentheses. Expressions with unbalanced or empty parentheses are
+  rejected.
+- Directives with specific validation:
+  - `memory_limit`: size (`256M`, `1G`) or `-1`.
+  - `upload_max_filesize`: size.
+  - `post_max_size`: size, or `0` for no limit. Also sets the Nginx `client_max_body_size`. Must be greater than or
+    equal to `upload_max_filesize`; a warning is shown when it leaves less than `1M` above it, since the multipart
+    body of an upload at the limit would be rejected.
+  - `max_execution_time`: integer seconds, `0` for no limit.
+  - `max_input_time`: integer seconds, `-1` for no limit.
+  - `max_input_vars`: integer greater than or equal to `1`.
+- When `post_max_size` comes from the defaults and `upload_max_filesize` is raised, `post_max_size` grows to
+  `upload_max_filesize` plus a margin for multipart boundaries, part headers, and the other form fields (25% of the
+  upload limit, at least `1M`). A `post_max_size` set by the project or the override is never changed.
+- Directives that load or execute code are rejected: `extension`, `zend_extension`, `extension_dir`,
+  `auto_prepend_file`, `auto_append_file`, `opcache.preload`, `opcache.preload_user`, `ffi.preload`, `sendmail_path`,
+  and `mail.log`.
+
+#### `php.fpm`
+
+Options of the PHP-FPM pool generated at container start. Only the options below are accepted; any other produces an
+error.
+
+- `php.fpm.avg_mem_per_child_mb`: **wp-runtime parameter**, not a PHP-FPM directive. Estimated memory per worker, used
+  with the container CPU and memory limits to calculate `pm.max_children` and the spare server counts.
+- `php.fpm.request_terminate_timeout`: integer seconds, `0` to disable. When omitted, it is `max_execution_time + 5`,
+  or `0` when `max_execution_time` is `0`. An explicit value replaces the automatic one; a warning is shown when it is
+  not greater than `max_execution_time`.
+
+  The automatic value follows the configured `max_execution_time`, not limits raised at runtime. `set_time_limit()`,
+  called by WordPress core and plugin updates, imports, and other long tasks (for example, `set_time_limit(300)`),
+  cannot extend a request beyond `request_terminate_timeout`: PHP-FPM ends the worker and Nginx returns `502`, which
+  can leave the task half done. When a project runs such tasks through the web server, set
+  `php.fpm.request_terminate_timeout` explicitly to the longest time they need, or to `0` to disable it.
+- `php.fpm.pm.max_requests`: requests handled by each worker before it is restarted (`0` for no limit).
+
+Reserved options, set by wp-runtime, are rejected:
+
+- the process manager mode (`pm = dynamic`) and `pm.max_children`, `pm.start_servers`, `pm.min_spare_servers`, and
+  `pm.max_spare_servers`, calculated from `avg_mem_per_child_mb`;
+- `listen`, `listen.*`, `user`, `group`, `clear_env`, `env`, `catch_workers_output`, `decorate_workers_output`,
+  `access.log`, and `slowlog`;
+- `php_value`, `php_admin_value`, `php_flag`, and `php_admin_flag`: use `php.ini` instead.
+
+#### Derived Nginx values
+
+- `client_max_body_size` is the effective `post_max_size`.
+- `fastcgi_read_timeout` is the effective `request_terminate_timeout` plus 5 seconds, so PHP-FPM, not Nginx, ends slow
+  requests; `3600s` when `request_terminate_timeout` is `0`.
+
+`wpr projects:list` shows the effective values of the current configuration, where each one comes from
+(`defaults.yml`, `wp-runtime.yml`, `wp-runtime.override.yml`, or `auto`), and whether they match the last applied
+configuration or wait for the next `wpr up`. The recorded configuration remains after `wpr down`, even though the
+containers have been removed. In `--format json`, `php_status` is `applied`, `pending`, `not_applied`, or `invalid`.
+Warnings about valid PHP configuration are printed to standard error. Values
+that are credentials are masked in the table and in `--format json`: the database passwords and other keys such as
+`*_token` or `api_key`, and PHP directives whose names look like credentials (ending in `token`, `key`, `secret`,
+`password`, `pw`, or `license`, such as `datadog.api_key`). Use `--show-secrets` to show them; scripts that read
+credentials from `wpr projects:list --format json` (for example, `.wordpress.db_password`) need this flag.
+
+#### When changes apply
+
+PHP changes are applied when containers are created: by `wpr up`, or by `wpr docker:compose up`, `create`, or `watch`
+(without `--no-recreate`), which first run `docker compose create` to recreate the WordPress and Nginx containers
+whose PHP configuration changed. The configuration is recorded as applied only when that succeeds; if it fails, the
+containers and the next commands stay on the previous configuration. Other commands (`run`, `scale`, `start`,
+`restart`, `exec`, `stop`, `down`, ...) keep the configuration already applied, so the PHP CLI, PHP-FPM, and Nginx of
+the environment always agree. These commands, and `wpr down`, also keep working when the PHP configuration
+is invalid; the commands that apply it report the error. `wpr projects:list` also works with an invalid configuration
+and shows the error in place of the PHP values (`php_config_error` in `--format json`).
 
 ### `path_mappings`
 
@@ -197,12 +284,16 @@ dev:
       autostart: true # starts automatically with the environment
 
 php:
-  profile: large # base limits: small, medium, or large
-  memory_limit: 512M # direct values take precedence over the profile
-  max_input_vars: 5000
-  ini: # additional PHP directives
-    opcache.revalidate_freq: 0
+  ini:
+    memory_limit: 256M # values shared with the team, e.g. close to production
+    upload_max_filesize: 128M # post_max_size grows automatically to 160M
+    max_execution_time: 120 # request_terminate_timeout becomes 125 and fastcgi_read_timeout 130s
+    opcache.revalidate_freq: 0 # any other PHP directive, by its full name
     date.timezone: America/Sao_Paulo
+  fpm:
+    avg_mem_per_child_mb: 96 # wp-runtime parameter used to calculate pm.max_children
+    pm:
+      max_requests: 500
 ```
 
 Optional local override:
@@ -220,6 +311,10 @@ dev:
       command: yarn watch:local
       working_dir: .
       autostart: true
+
+php:
+  ini:
+    memory_limit: 512M # local test without changing wp-runtime.yml
 ```
 
 ## Local infrastructure directories
@@ -236,4 +331,4 @@ Uploads are now always stored under `.wp-runtime/wordpress/wp-content/uploads`.
 
 Development SSL certificates are automatically generated in this directory when the environment starts. The runtime prefers `mkcert` when available and falls back to `openssl`.
 
-`.wp-runtime/php/zz-wp-runtime.ini` is generated from the `php` section every time the environment starts and is mounted read-only in the WordPress container.
+`.wp-runtime/php/zz-wp-runtime.<checksum>.ini` is generated from `php.ini` when the PHP configuration is applied and is mounted read-only in the WordPress container. Each content gets its own file, never rewritten, so running containers keep theirs until they are recreated; only the applied file is kept. Files are removed only after an apply succeeds: a failed apply may have recreated some containers with its ini, so its files stay until the next successful apply removes them. A one-off container created with `wpr docker:compose run` (without `--rm`) before an apply keeps working while it runs, but must be recreated to start again. `.wp-runtime/php/applied.json` records the applied ini file and the PHP-FPM and Nginx values passed with it; it is written only by a successful apply. The image ships a fallback ini with the `configs/defaults.yml` values, used only when the image runs without `wpr`.
