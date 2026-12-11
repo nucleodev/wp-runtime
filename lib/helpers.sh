@@ -116,7 +116,7 @@ check_dependency() {
 
     echo "Erro: Dependência \"$dependency_name\" não encontrada." >&2
     if [[ -n "$install_hint" ]]; then
-        echo "Instale com: $install_hint" >&2
+        echo "$install_hint" >&2
     fi
 
     if is_true "$exit_on_missing" || [[ "$exit_on_missing" == "exit" ]]; then

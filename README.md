@@ -89,7 +89,31 @@ wpr docker:compose ps          # Run Docker Compose in the project context
 wpr docker:compose config
 wpr image:build                # Build the configured base image
 wpr docker:dip wordpress bash  # Run Dip (requires Dip)
+wpr db:export                  # Export the database to <project>-<database>-<timestamp>.<ext>
+wpr db:export backup.sql.gz    # Export to a compressed file (.gz or .zst)
+wpr db:import backup.sql.gz    # Replace the database with a dump (asks for confirmation)
 ```
+
+The `db:*` commands require the environment to be running (`wpr up`) and run the database client tools inside the
+database container, so no client is needed on the host. Use `-` as the file to stream through stdout/stdin, and
+`--database <name>` to target another database. By default, `db:import` drops and recreates the database before
+importing; use `--no-reset` to import over the current contents. Each dump is checked before the database is
+changed: compressed files must be intact, `pg_dump` archives and SQL Server backups are verified by their own
+tools, and SQL scripts must be text for a single database, not made by another engine's dump tool. A SQL script is
+only fully checked when it runs, so an import that fails after the reset leaves the database empty.
+
+Use `--engine` to select the database engine; `--service` overrides the Compose service it runs in:
+
+- `mariadb` (default) and `mysql`: target the `mariadb` service and `wordpress.db_name`, connecting as `root` with the
+  service's `MARIADB_ROOT_PASSWORD` (or `mariadb.root_password`). Dumps are plain SQL (`.sql`), made with
+  `mariadb-dump`/`mysqldump`.
+- `postgres`: targets a `postgres` service declared in the project's Compose file, reading `POSTGRES_USER`,
+  `POSTGRES_PASSWORD`, and `POSTGRES_DB` from its environment. Dumps use the `pg_dump` custom format (`.dump`, the
+  default, restored with `pg_restore`) or plain SQL when the file name ends in `.sql` (applied with `psql`);
+  `db:import` detects the format and leaves the restored objects owned by the database owner.
+- `sqlsrv`: targets a `sqlsrv` service declared in the project's Compose file, connecting as `sa` with
+  `MSSQL_SA_PASSWORD`; `--database` is required. Dumps are native `.bak` backups (`BACKUP`/`RESTORE DATABASE`), so an import
+  always replaces the whole database and `--no-reset` is not supported.
 
 Run `wpr --help` to see all commands and options.
 

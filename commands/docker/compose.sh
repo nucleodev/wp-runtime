@@ -67,9 +67,51 @@ export WPR_SSL_DIR
 WPR_SERVICES_JSON="$(build_wpr_services_payload_json "$model_file")"
 export WPR_SERVICES_JSON
 
-if ! current_builder_version="$(get_docker_image_builder_version "$_WPR_IMAGE_NAME:${WPR_RUNTIME__IMAGE_TAG:?}" 2>/dev/null)" \
-    || [[ "$_WPR_VERSION" != "$current_builder_version" ]]; then
-    echo "Imagem \"$_WPR_IMAGE_NAME:$WPR_RUNTIME__IMAGE_TAG\" não encontrada ou não compatível com a versão $_WPR_VERSION do WP Runtime. Executando build..."
+###
+## Print the Docker Compose subcommand in the arguments: the first one that is not a global option or its value.
+###
+get_compose_subcommand() {
+    while [[ $# -gt 0 ]]; do
+        case "$1" in
+            -f | -p | --file | --project-name | --project-directory | --profile | --env-file | --ansi | --progress | \
+                --parallel)
+                # Skip the option and its value, if any.
+                shift
+                [[ $# -gt 0 ]] && shift
+                ;;
+            -*)
+                shift
+                ;;
+            *)
+                echo "$1"
+                return 0
+                ;;
+        esac
+    done
+
+    return 0
+}
+
+# Subcommands that only use or inspect existing containers do not need the image, so they never build it.
+# This keeps "wpr down" fast and keeps the db:* commands, which exec into the running database container, from
+# rebuilding the WordPress image. Callers that need the image after one of these subcommands (e.g. "wpr dip", which
+# only reads "config") set WPR_COMPOSE_REQUIRE_IMAGE=true.
+image_required="true"
+case "$(get_compose_subcommand "$@")" in
+    "" | down | stop | kill | rm | ps | ls | logs | config | top | port | images | events | pause | unpause | \
+        version | exec | cp | attach | start | restart | wait | stats)
+        image_required="false"
+        ;;
+esac
+if is_true "${WPR_COMPOSE_REQUIRE_IMAGE:-}"; then
+    image_required="true"
+fi
+
+if is_true "$image_required" && {
+    ! current_builder_version="$(get_docker_image_builder_version "$_WPR_IMAGE_NAME:${WPR_RUNTIME__IMAGE_TAG:?}" 2>/dev/null)" \
+        || [[ "$_WPR_VERSION" != "$current_builder_version" ]]
+}; then
+    echo "Imagem \"$_WPR_IMAGE_NAME:$WPR_RUNTIME__IMAGE_TAG\" não encontrada ou não compatível com a versão $_WPR_VERSION do WP Runtime. Executando build..." >&2
 
     image_build_args=(
         image:build
@@ -82,11 +124,15 @@ if ! current_builder_version="$(get_docker_image_builder_version "$_WPR_IMAGE_NA
         image_build_args+=(--include-sqlsrv)
     fi
 
-    run_wpr "${image_build_args[@]}"
+    # The build is progress output: send it to stderr, so callers that parse this command's stdout
+    # (e.g. "config --format json" or "ps --services") only receive Docker Compose output.
+    run_wpr "${image_build_args[@]}" >&2
 fi
 
-if ! current_builder_version="$(get_docker_image_builder_version "$_WPR_IMAGE_NAME:${WPR_RUNTIME__IMAGE_TAG:?}" 2>/dev/null)" \
-    || [[ "$_WPR_VERSION" != "$current_builder_version" ]]; then
+if is_true "$image_required" && {
+    ! current_builder_version="$(get_docker_image_builder_version "$_WPR_IMAGE_NAME:${WPR_RUNTIME__IMAGE_TAG:?}" 2>/dev/null)" \
+        || [[ "$_WPR_VERSION" != "$current_builder_version" ]]
+}; then
     echo "Falha ao construir a imagem \"$_WPR_IMAGE_NAME:$WPR_RUNTIME__IMAGE_TAG\"." >&2
     exit 1
 fi

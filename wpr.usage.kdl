@@ -91,6 +91,34 @@ cmd "down" help="Stop and remove containers and networks created by Compose" {
 }
 
 /*
+ * Database commands
+ */
+cmd "db:export" help="Export the project database to a dump file" {
+    alias "db:dump"
+    arg "[file]" help="Dump file to write. \".gz\" and \".zst\" extensions are compressed. Use \"-\" for stdout. Default: <project>-<database>-<timestamp>.<ext>, where <ext> is sql for mariadb and mysql, dump for postgres (use a .sql name for plain SQL) and bak for sqlsrv"
+    flag "-z --gzip" help="Compress the dump with gzip when the file name is generated or the output is stdout" default="false"
+    flag "-f --force" help="Overwrite the dump file if it already exists" default="false"
+    flag "--engine <engine>" help="Database engine" default="mariadb" {
+        choices "mariadb" "mysql" "postgres" "sqlsrv"
+    }
+    flag "--service <service>" help="Compose service running the database. Default: the engine name, or \"mariadb\" for mysql"
+    flag "--database <database>" help="Database to use. Default: wordpress.db_name for mariadb and mysql, POSTGRES_DB from the service for postgres; required for sqlsrv"
+}
+
+cmd "db:import" help="Import a dump file into the project database, replacing its current contents" {
+    alias "db:restore"
+    arg "<file>" help="Dump file to read. \".gz\" and \".zst\" extensions are decompressed. Use \"-\" for stdin"
+    flag "-z --gzip" help="Decompress stdin with gzip when the file is \"-\"" default="false"
+    flag "--no-reset" help="Import over the current database instead of dropping and recreating it first" default="false"
+    flag "-y --yes" help="Skip the confirmation prompt" default="false"
+    flag "--engine <engine>" help="Database engine" default="mariadb" {
+        choices "mariadb" "mysql" "postgres" "sqlsrv"
+    }
+    flag "--service <service>" help="Compose service running the database. Default: the engine name, or \"mariadb\" for mysql"
+    flag "--database <database>" help="Database to use. Default: wordpress.db_name for mariadb and mysql, POSTGRES_DB from the service for postgres; required for sqlsrv"
+}
+
+/*
  * Resolved environment inspection
  */
 cmd "projects:list" help="List resolved projects and services in the current environment" {

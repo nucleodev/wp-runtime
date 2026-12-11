@@ -23,6 +23,7 @@ source "$_WPR_DIR/lib/docker.sh"
 source "$_WPR_DIR/lib/commands.sh"
 source "$_WPR_DIR/lib/project.sh"
 source "$_WPR_DIR/lib/manifest.sh"
+source "$_WPR_DIR/lib/database.sh"
 
 ##
 # Check whether required dependencies are installed.
