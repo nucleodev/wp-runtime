@@ -24,8 +24,9 @@ services:
       WORDPRESS_DB_NAME: "${WPR_WORDPRESS__DB_NAME:-wordpress}"
       WORDPRESS_DB_CHARSET: "${WPR_WORDPRESS__DB_CHARSET:-utf8mb4}"
       WORDPRESS_TABLE_PREFIX: "${WPR_WORDPRESS__TABLE_PREFIX:-wp_}"
-      NODE_AUTH_TOKEN: "${GITHUB_TOKEN:-}"
-      COMPOSER_AUTH: "{\"github-oauth\":{\"github.com\":\"${GITHUB_TOKEN:-}\"}}"
+      GITHUB_TOKEN: "${GITHUB_TOKEN:-}"
+      NODE_AUTH_TOKEN: "${NODE_AUTH_TOKEN:-}"
+      COMPOSER_AUTH: "${COMPOSER_AUTH:-${COMPOSER_GITHUB_TOKEN:+{\"github-oauth\":{\"github.com\":\"${COMPOSER_GITHUB_TOKEN}\"}}}}"
     entrypoint: ["/bin/bash", "/usr/local/bin/wp-runtime-entrypoint.sh"]
     command: ["php-fpm"]
     networks:

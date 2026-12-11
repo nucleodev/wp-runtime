@@ -121,6 +121,30 @@ Configures automatic detection of scripts in `package.json` when `dev.command` a
 
 - `WPR_DOCKER_WORDPRESS_WORKING_DIR`: changes the WordPress container working directory. The default is the project mount directory plus the path relative to the root.
 
+### Credentials for the `wordpress` container
+
+The following variables are optional and are passed to the `wordpress` container. They are read from the shell
+environment or from the active project's `.env` file. When they are not set, they reach the container empty and do not
+affect Composer, npm, or Yarn.
+
+- `GITHUB_TOKEN`: exposed as-is inside the container, for scripts that need it.
+- `NODE_AUTH_TOKEN`: token for npm/Yarn registries that require authentication, such as GitHub Packages.
+- `COMPOSER_AUTH`: full Composer authentication JSON, using the same structure as `auth.json`. Use it for any
+  authentication method supported by Composer.
+- `COMPOSER_GITHUB_TOKEN`: GitHub token only. `wp-runtime` uses it to build
+  `COMPOSER_AUTH={"github-oauth":{"github.com":"<token>"}}`, which allows Composer to access private GitHub
+  repositories.
+
+> Use either `COMPOSER_AUTH` or `COMPOSER_GITHUB_TOKEN`. If both are set, `COMPOSER_AUTH` takes precedence and 
+> `COMPOSER_GITHUB_TOKEN` is ignored.
+
+Example `.env` in the active project:
+
+```dotenv
+NODE_AUTH_TOKEN="ghp_..."
+COMPOSER_GITHUB_TOKEN="ghp_..."
+```
+
 ## Example
 
 Annotated example:

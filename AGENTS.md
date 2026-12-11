@@ -45,13 +45,13 @@
 - `templates/compose.yaml` defines the CLI fallback/base Compose file, and `commands/docker/compose.sh` controls its selection and assembly.
 - `mise.toml`, `mise-tasks/setup.sh`, `hk.pkl`, and `.github/workflows/format.yml` affect bootstrap, hooks, and local/CI automation.
 - `commands/image/clear.sh` is destructive and removes Docker images; retain the existing interactive confirmation.
-- Avoid reading or exposing real contents of `.env`, `.secrets`, and `templates/nginx/ssl/` unless explicitly needed.
+- Avoid reading or exposing real contents of `.env` and `.secrets` unless explicitly needed.
 
 ## Authoritative sources
 - CLI workflow and commands: `wpr.usage.kdl` and `bin/wpr`.
 - Local setup and hooks: `mise.toml`, `mise-tasks/setup.sh`, and `hk.pkl`.
 - Formatting conventions: `.editorconfig` and `.github/workflows/format.yml`.
-- Defaults and configuration structure: `configs/defaults.yml` and `config-example/wp-runtime.yml`.
+- Defaults and configuration structure: `configs/defaults.yml` and `docs/configuration.md`.
 - Runtime stack: `templates/compose.yaml`, `commands/docker/compose.sh`, and `docker/Dockerfile`.
 
 ## Maintaining this file
