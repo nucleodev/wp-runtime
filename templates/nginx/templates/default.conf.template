@@ -6,7 +6,9 @@ server {
     error_log   /var/log/nginx/${SERVER_HOST}.error.log warn;
     root        /var/www/html;
     index       index.php;
-    client_max_body_size 128M;
+    client_max_body_size ${CLIENT_MAX_BODY_SIZE};
+    # Longer than PHP max_execution_time so PHP, not nginx, ends slow requests
+    fastcgi_read_timeout ${FASTCGI_READ_TIMEOUT};
 
     ssl_certificate      /etc/nginx/ssl/self-signed.crt;
     ssl_certificate_key  /etc/nginx/ssl/self-signed.key;

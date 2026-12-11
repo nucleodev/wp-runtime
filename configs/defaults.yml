@@ -1,5 +1,5 @@
 runtime:
-  php_version: 8.2
+  php_version: 8.3
   node_version: 22
   include_sqlsrv: false
   restart: no
@@ -39,3 +39,22 @@ dev:
       - dev
       - watch
       - start
+
+php:
+  # PHP directives written to .wp-runtime/php/zz-wp-runtime.ini (read by PHP-FPM and the PHP CLI)
+  ini:
+    memory_limit: 128M
+    upload_max_filesize: 64M
+    post_max_size: 96M
+    max_execution_time: 90
+    max_input_time: 60
+    max_input_vars: 2000
+    display_errors: false
+
+  # PHP-FPM pool generated at container start
+  fpm:
+    # wp-runtime parameter (not a PHP-FPM directive): estimated memory per worker, used to calculate pm.max_children
+    avg_mem_per_child_mb: 64
+    # request_terminate_timeout: when omitted, max_execution_time + 5 (0 when max_execution_time is 0)
+    pm:
+      max_requests: 1000

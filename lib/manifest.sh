@@ -525,6 +525,10 @@ write_wpr_manifest() {
     local mapped_services_json
     local mapped_dev_source
     local mapped_project_json
+    local php_resolved_json
+    local php_messages_file
+    local php_messages
+    local php_status
 
     if [[ -z "$project_root" || -z "$config_file" || -z "$defaults_file" || -z "$output_file" ]]; then
         echo "Uso: write_wpr_manifest <project_root> <config_file> [override_file] <defaults_file> <output_file>" >&2
@@ -536,6 +540,37 @@ write_wpr_manifest() {
         echo "Arquivo de defaults não encontrado: $defaults_file" >&2
         return 2
     fi
+
+    php_messages_file="$(mktemp)"
+    php_status=0
+    php_resolved_json="$(
+        resolve_wpr_php_json "$config_file" "$override_file" "$defaults_file" 2>"$php_messages_file"
+    )" || php_status=$?
+    php_messages="$(<"$php_messages_file")"
+    rm -f "$php_messages_file"
+
+    # Commands such as up and down build the model and then call docker:compose, which builds it again from the same
+    # files: PHP errors and warnings are reported only by the first build.
+    if [[ -n "$php_messages" ]] && ! is_true "${_WPR_PHP_CONFIG_REPORTED:-}" \
+        && { [[ "$php_status" -eq 0 ]] || ! is_true "${_WPR_PHP_ERRORS_IN_MODEL:-}"; }; then
+        printf '%s\n' "$php_messages" >&2
+    fi
+
+    if [[ "$php_status" -ne 0 ]]; then
+        # Commands that do not apply the PHP configuration (wpr down, projects:list, docker:compose stop, ps, exec,
+        # ...) must still work with an invalid one; the model records the error and falls back to the defaults
+        if ! is_true "${_WPR_IGNORE_INVALID_PHP_CONFIG:-}"; then
+            return 1
+        fi
+
+        if ! is_true "${_WPR_PHP_CONFIG_REPORTED:-}" && ! is_true "${_WPR_PHP_ERRORS_IN_MODEL:-}"; then
+            echo "Warning: invalid PHP configuration ignored by this command;" \
+                "fix it and run wpr up to apply PHP changes." >&2
+        fi
+        php_resolved_json="$(resolve_wpr_php_json "" "" "$defaults_file" 2>/dev/null)" || return 1
+        php_resolved_json="$(jq -c --arg error "$php_messages" '.error = $error' <<<"$php_resolved_json")"
+    fi
+    export _WPR_PHP_CONFIG_REPORTED=1
 
     config_dir="$(dirname "$config_file")"
     project_kind="$(read_wpr_merged_value '.project.kind' "$config_file" "$override_file" "" '')"
@@ -764,6 +799,7 @@ write_wpr_manifest() {
         --argjson wordpress "$wordpress_json" \
         --argjson webserver "$webserver_json" \
         --argjson mariadb "$mariadb_json" \
+        --argjson php "$php_resolved_json" \
         --argjson active_project "$active_project_json" \
         --argjson mapped_projects "$mapped_projects_json" \
         --argjson services "$all_services_json" \
@@ -779,6 +815,12 @@ write_wpr_manifest() {
             wordpress: $wordpress,
             webserver: $webserver,
             mariadb: $mariadb,
+            php_effective: $php.effective,
+            php_origins: $php.origins,
+            # Validation error of an invalid PHP configuration ignored by the command (php_effective then holds the
+            # defaults)
+            php_config_error: ($php.error // null),
+            nginx: $php.nginx,
             paths: {
                 wordpress_root_dir: $wordpress_root_dir,
                 mariadb_data_dir: $mariadb_data_dir,
@@ -786,7 +828,8 @@ write_wpr_manifest() {
                 npm_cache_dir: $npm_cache_dir,
                 yarn_cache_dir: $yarn_cache_dir,
                 composer_cache_dir: $composer_cache_dir,
-                corepack_cache_dir: $corepack_cache_dir
+                corepack_cache_dir: $corepack_cache_dir,
+                php_dir: ($project_root + "/.wp-runtime/php")
             },
             active_project: $active_project,
             mapped_projects: $mapped_projects,

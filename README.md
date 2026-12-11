@@ -72,11 +72,15 @@ PHP, Node.js, and MariaDB for the WordPress environment run in containers and do
 
 ## Configuration and data
 
-The minimal configuration uses the defaults in `configs/defaults.yml`, including PHP 8.2, Node.js 22, HTTP port 8080, HTTPS port 8443, and MariaDB port 3306. You can override them in `wp-runtime.yml`. Use an optional `wp-runtime.override.yml` or `wp-runtime.override.yaml` for local changes you do not want to commit.
+The minimal configuration uses the defaults in `configs/defaults.yml`, including PHP 8.3, Node.js 22, HTTP port 8080, HTTPS port 8443, and MariaDB port 3306. You can override them in `wp-runtime.yml`. Use an optional `wp-runtime.override.yml` or `wp-runtime.override.yaml` for local changes you do not want to commit.
 
 By default, generated files live under `.wp-runtime/` in the project: WordPress and uploads under `wordpress/`, database files under `mariadb/`, certificates under `ssl/`, and package-manager caches under `home/`. `wpr down` stops the services but does not delete those directories. Add `.wp-runtime/` to your project's `.gitignore` if generated data should not be tracked.
 
-See the [configuration reference](docs/configuration.md) for all options, mapped projects, development services, local overrides, and a detailed example.
+PHP directives (`memory_limit`, `upload_max_filesize`, …) are configured in `php.ini` and PHP-FPM options in
+`php.fpm`, following the same defaults, project, and override hierarchy.
+
+See the [configuration reference](docs/configuration.md) for all options, mapped projects, development services, PHP
+configuration, environment variables, local overrides, and a detailed example.
 
 ## Commands
 
@@ -84,7 +88,7 @@ See the [configuration reference](docs/configuration.md) for all options, mapped
 wpr up                         # Start the environment
 wpr down                       # Stop the environment
 wpr projects:list              # Inspect resolved projects and services
-wpr projects:list --format json
+wpr projects:list --format json # Credentials masked; add --show-secrets to show them
 wpr docker:compose ps          # Run Docker Compose in the project context
 wpr docker:compose config
 wpr image:build                # Build the configured base image

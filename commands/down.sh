@@ -5,6 +5,9 @@ set -Eeuo pipefail
 
 requires_wpr_project
 
+# Stopping the environment must work even when the PHP configuration became invalid
+export _WPR_IGNORE_INVALID_PHP_CONFIG=1
+
 model_file="$(mktemp)"
 trap 'rm -f "$model_file"' EXIT
 

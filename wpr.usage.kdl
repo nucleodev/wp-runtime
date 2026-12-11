@@ -3,7 +3,7 @@
 name "WP Runtime"
 bin "wpr"
 about "CLI for starting local WordPress development environments with Docker"
-version "0.2.0"
+version "0.2.1"
 author "NúcleoGov"
 
 min_usage_version "3.0.0"
@@ -97,4 +97,5 @@ cmd "projects:list" help="List resolved projects and services in the current env
     alias "projects:ls"
     alias "list"
     flag "--format <format>" help="Output format: table or json" default="table"
+    flag "--show-secrets" help="Show passwords, tokens and keys instead of masking them"
 }

@@ -8,7 +8,14 @@ load_wpr_runtime_env "$_WPR_CONFIG_FILE" "$_WPR_DEFAULT_CONFIG_FILE"
 
 model_file="$(mktemp)"
 override_file="$(mktemp)"
-trap 'rm -f "$model_file" "$override_file"' EXIT
+php_pending_state_file="$(mktemp)"
+trap 'rm -f "$model_file" "$override_file" "$php_pending_state_file"' EXIT
+
+# Only commands that apply the PHP configuration need it to be valid. The others (stop, down, ps, exec, run, config,
+# ...) use the applied configuration, so they keep working while the project files hold an invalid one.
+if ! wpr_compose_applies_php_config "$@"; then
+    export _WPR_IGNORE_INVALID_PHP_CONFIG=1
+fi
 
 build_wpr_model_file "$model_file"
 prepare_wpr_host_paths "$model_file"
@@ -66,6 +73,50 @@ export WPR_SSL_DIR
 
 WPR_SERVICES_JSON="$(build_wpr_services_payload_json "$model_file")"
 export WPR_SERVICES_JSON
+
+# Applying commands use the current PHP configuration. Other commands reuse the most recently applied values.
+# A partial apply can leave containers on different configurations, so its state remains pending. Old INIs are
+# retained while project containers can access them, including containers outside the active Compose profiles.
+php_dir="$(jq -r '.paths.php_dir' "$model_file")"
+php_state_file="$php_dir/applied.json"
+php_applied_ini_file=""
+# A state in another format (or unreadable) is treated as missing: it is written again from the current configuration
+if is_wpr_php_state_current "$php_state_file"; then
+    php_applied_ini_file="$php_dir/$(jq -r '.ini_file // ""' "$php_state_file")"
+fi
+
+php_applying=false
+if wpr_compose_applies_php_config "$@"; then
+    php_applying=true
+    php_ini_file="$(write_wpr_php_ini_file "$model_file" "$php_dir")"
+    write_wpr_php_state "$model_file" "$php_ini_file" "$php_pending_state_file"
+    php_values_file="$php_pending_state_file"
+else
+    php_values_file="$php_state_file"
+    if [[ ! -f "$php_applied_ini_file" ]]; then
+        php_ini_file="$(write_wpr_php_ini_file "$model_file" "$php_dir")"
+        write_wpr_php_state "$model_file" "$php_ini_file" "$php_pending_state_file"
+        php_values_file="$php_pending_state_file"
+    fi
+fi
+
+WPR_PHP__INI_FILE="$php_dir/$(jq -r '.ini_file' "$php_values_file")"
+export WPR_PHP__INI_FILE
+
+WPR_PHP__FPM__AVG_MEM_PER_CHILD_MB="$(jq -r '.fpm.avg_mem_per_child_mb' "$php_values_file")"
+export WPR_PHP__FPM__AVG_MEM_PER_CHILD_MB
+
+WPR_PHP__FPM__REQUEST_TERMINATE_TIMEOUT="$(jq -r '.fpm.request_terminate_timeout' "$php_values_file")"
+export WPR_PHP__FPM__REQUEST_TERMINATE_TIMEOUT
+
+WPR_PHP__FPM__PM__MAX_REQUESTS="$(jq -r '.fpm.pm.max_requests' "$php_values_file")"
+export WPR_PHP__FPM__PM__MAX_REQUESTS
+
+WPR_NGINX__CLIENT_MAX_BODY_SIZE="$(jq -r '.nginx.client_max_body_size' "$php_values_file")"
+export WPR_NGINX__CLIENT_MAX_BODY_SIZE
+
+WPR_NGINX__FASTCGI_READ_TIMEOUT="$(jq -r '.nginx.fastcgi_read_timeout' "$php_values_file")"
+export WPR_NGINX__FASTCGI_READ_TIMEOUT
 
 if ! current_builder_version="$(get_docker_image_builder_version "$_WPR_IMAGE_NAME:${WPR_RUNTIME__IMAGE_TAG:?}" 2>/dev/null)" \
     || [[ "$_WPR_VERSION" != "$current_builder_version" ]]; then
@@ -146,6 +197,7 @@ build_wpr_override() {
     fi
 
     jq -n \
+        --arg php_ini_file "${WPR_PHP__INI_FILE:?}" \
         --slurpfile manifest "$model_json_file" '
         ($manifest[0]) as $m |
         ($m.active_project.container_path | startswith("/var/www/html/")) as $activeInWeb |
@@ -168,10 +220,15 @@ build_wpr_override() {
         ([(
             $m.active_project.host_path + ":" + $m.active_project.container_path
         )] + ($m.mapped_projects | map(.host_path + ":" + .container_path))) as $wordpressProjectVolumes |
+        [($php_ini_file + ":/usr/local/etc/php/conf.d/zz-wp-runtime.ini:ro")] as $phpIniVolumes |
         {
             services: {
                 wordpress: {
-                    volumes: ($webVolumes + ($packageMapped | map(.host_path + ":" + .container_path)) + $wordpressProjectVolumes | unique),
+                    volumes: (
+                        ($webVolumes + ($packageMapped | map(.host_path + ":" + .container_path))
+                            + $wordpressProjectVolumes | unique)
+                        + $phpIniVolumes
+                    ),
                     tmpfs: $wordpressTmpfs
                 },
                 nginx: {
@@ -187,7 +244,82 @@ build_wpr_override() {
 
 build_wpr_override "$model_file" >"$override_file"
 
-run_docker_compose \
-    --project-name "$_WPR_PROJECT_NAME" \
-    --project-directory "$_WPR_PROJECT_ROOT" \
-    "${compose_files[@]}" -f "$override_file" "${compose_override_files[@]}" "$@"
+compose_base_args=(
+    --project-name "$_WPR_PROJECT_NAME"
+    --project-directory "$_WPR_PROJECT_ROOT"
+    "${compose_files[@]}" -f "$override_file" "${compose_override_files[@]}"
+)
+compose_args=("$@")
+
+if [[ "$php_applying" == true ]]; then
+    # A failed or interrupted create may already have changed containers, so mark the existing state pending first.
+    # On the first apply, use the attempted values since no previous applied state exists.
+    php_marked_state_file="$(mktemp "$php_dir/.applied.XXXXXX")"
+    if [[ -f "$php_applied_ini_file" ]]; then
+        php_previous_state_file="$php_state_file"
+    else
+        php_previous_state_file="$php_pending_state_file"
+    fi
+    if ! jq '.partial = true' "$php_previous_state_file" >"$php_marked_state_file"; then
+        rm -f "$php_marked_state_file"
+        exit 1
+    fi
+    mv -f "$php_marked_state_file" "$php_state_file"
+
+    # Create only the requested services; attached commands may not exit for a long time.
+    mapfile -t compose_create_args < <(wpr_compose_create_args "$@")
+    run_docker_compose "${compose_base_args[@]}" "${compose_create_args[@]}"
+
+    # A service selection or profile cannot establish that every container received the new configuration.
+    php_partial=false
+    compose_seen_up=false
+    compose_skip_global=false
+    for compose_arg in "${compose_create_args[@]}"; do
+        if [[ "$compose_seen_up" == false ]]; then
+            if [[ "$compose_skip_global" == true ]]; then
+                compose_skip_global=false
+                continue
+            fi
+            case "$compose_arg" in
+                --profile)
+                    php_partial=true
+                    compose_skip_global=true
+                    ;;
+                --profile=*) php_partial=true ;;
+                -f | --file | -p | --project-name | --project-directory | --env-file | --ansi | \
+                    --progress | --parallel) compose_skip_global=true ;;
+                up) compose_seen_up=true ;;
+            esac
+        else
+            case "$compose_arg" in
+                --no-deps) php_partial=true ;;
+                --pull | --scale) compose_skip_value=true ;;
+                -*) ;;
+                *)
+                    if [[ "${compose_skip_value:-false}" == true ]]; then
+                        compose_skip_value=false
+                    else
+                        php_partial=true
+                    fi
+                    ;;
+            esac
+        fi
+    done
+    [[ -n "${COMPOSE_PROFILES:-}" ]] && php_partial=true
+    if [[ "$php_partial" == true ]]; then
+        jq '.partial = true' "$php_pending_state_file" >"$model_file"
+        mv -f "$model_file" "$php_state_file"
+    else
+        mv -f "$php_pending_state_file" "$php_state_file"
+    fi
+
+    prune_wpr_php_ini_files "$php_dir" "$_WPR_PROJECT_NAME" "$WPR_PHP__INI_FILE"
+
+    # The containers were just (re)created: do not recreate them again
+    compose_args=()
+    for compose_arg in "$@"; do
+        [[ "$compose_arg" == "--force-recreate" ]] || compose_args+=("$compose_arg")
+    done
+fi
+
+run_docker_compose "${compose_base_args[@]}" "${compose_args[@]}"
