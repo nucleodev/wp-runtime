@@ -47,9 +47,20 @@ it can apply formatting fixes and stage them.
 
 ## Submit a change
 
-1. Create a branch for your change from `main`.
+1. Create a branch for your change from `main`, named `<type>/<short-description>` in kebab-case (for example,
+   `fix/decouple-container-credentials`).
 2. Make your changes and run the relevant validation commands above.
 3. Push your branch and open a pull request targeting `main`, describing the change and how you validated it.
+
+Use one of the following branch types:
+
+| Type        | Use for                                                     |
+|-------------|-------------------------------------------------------------|
+| `feat/`     | New functionality                                           |
+| `fix/`      | Bug fixes                                                   |
+| `docs/`     | Documentation-only changes                                  |
+| `refactor/` | Code changes that neither fix a bug nor add functionality   |
+| `chore/`    | Maintenance, such as tooling, dependencies, CI, and release |
 
 ## Publishing
 
