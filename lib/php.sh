@@ -32,11 +32,20 @@ def ini_expression_like:
 def ini_constant_expression:
     type == "string"
     and test("^[A-Z0-9_ ()&|^~!]+\\z")
-    and (gsub("[()~!]"; "") | test("^ *([A-Z_][A-Z0-9_]*|[0-9]+)( *[&|^] *([A-Z_][A-Z0-9_]*|[0-9]+))* *\\z"))
-    and (test("\\( *\\)") | not)
-    and ([explode[] | select(. == 40 or . == 41) | if . == 40 then 1 else -1 end]
-        | reduce .[] as $step ({depth: 0, ok: true}; .depth += $step | .ok = (.ok and .depth >= 0))
-        | .ok and .depth == 0);
+    and ([scan("[A-Z_][A-Z0-9_]*|[0-9]+|[()&|^~!]")]
+        | reduce .[] as $token ({depth: 0, operand: true, ok: true};
+            if $token == "(" then
+                .ok = (.ok and .operand) | .depth += 1
+            elif $token == ")" then
+                .ok = (.ok and (.operand | not) and .depth > 0) | .depth -= 1 | .operand = false
+            elif ($token == "~" or $token == "!") then
+                .ok = (.ok and .operand)
+            elif ($token == "&" or $token == "|" or $token == "^") then
+                .ok = (.ok and (.operand | not)) | .operand = true
+            else
+                .ok = (.ok and .operand) | .operand = false
+            end)
+        | .ok and .depth == 0 and (.operand | not));
 
 def ini_unquoted_expression:
     ini_constant_expression and (test("[()&|^~!]") or test("^ *E_[A-Z0-9_]+ *\\z"));
@@ -117,7 +126,7 @@ def ini_value($where; $key):
     elif contains("${") then
         error("\($where): the value cannot contain \"${\"")
     elif ini_expression_like and (ini_constant_expression | not) then
-        error("\($where): invalid constant expression (unbalanced or empty parentheses)")
+        error("\($where): invalid constant expression (check operators and parentheses)")
     else . end;
 
 def check_ini:
@@ -468,7 +477,7 @@ wpr_php_state_status() {
     if write_wpr_php_ini "$manifest_path" "$current_ini_file" \
         && cmp -s "$current_ini_file" "$applied_ini_file" \
         && jq -e --slurpfile manifest "$manifest_path" \
-            '.fpm == $manifest[0].php_effective.fpm and .nginx == $manifest[0].nginx' "$state_file" >/dev/null; then
+            '(.partial // false | not) and .fpm == $manifest[0].php_effective.fpm and .nginx == $manifest[0].nginx' "$state_file" >/dev/null; then
         status="applied"
     fi
     rm -f "$current_ini_file"
@@ -478,23 +487,41 @@ wpr_php_state_status() {
 export -f wpr_php_state_status
 
 ###
-## Remove the generated ini files of <php_dir> other than the given ones, including the temporary files of writes that
-## were interrupted. Called with the new applied ini once an apply succeeds.
+## Remove generated INIs only after inspecting the project containers, including stopped and one-off containers.
+## A directory bind mount can expose all INIs under it, so keep any file beneath a mounted source as well.
 ###
 prune_wpr_php_ini_files() {
     local php_dir="${1:-}"
-    shift || true
-    local file
-    local keep
+    local project_name="${2:-}"
+    shift 2 || return 0
+    local ids id mounts source file resolved keep
+    local -a mounted_sources=()
 
-    [[ -n "$php_dir" && -d "$php_dir" ]] || return 0
+    [[ -n "$php_dir" && -d "$php_dir" && -n "$project_name" ]] || return 0
+    ids="$(docker ps -aq --filter "label=com.docker.compose.project=$project_name")" || return 0
+    for id in $ids; do
+        mounts="$(docker inspect "$id")" || return 0
+        jq -e 'type == "array" and length == 1 and (.[0].Mounts | type == "array")
+            and all(.[0].Mounts[]; (.Type | type == "string") and (.Source | type == "string"))' \
+            >/dev/null <<<"$mounts" || return 0
+        while IFS= read -r -d '' source; do
+            [[ -n "$source" ]] || continue
+            resolved="$(realpath -m -- "$source")" || return 0
+            mounted_sources+=("$resolved")
+        done < <(jq -j '.[0].Mounts[] | .Source, "\u0000"' <<<"$mounts")
+    done
 
-    for file in "$php_dir"/zz-wp-runtime.ini "$php_dir"/zz-wp-runtime.*.ini "$php_dir"/.zz-wp-runtime.*; do
+    # Temporary files may belong to a concurrent writer and are left alone.
+    for file in "$php_dir"/zz-wp-runtime.ini "$php_dir"/zz-wp-runtime.*.ini; do
         [[ -f "$file" ]] || continue
         for keep in "$@"; do
             [[ "$(basename -- "$file")" == "$(basename -- "$keep")" ]] && continue 2
         done
-        rm -f "$file"
+        resolved="$(realpath -m -- "$file")" || return 0
+        for source in "${mounted_sources[@]}"; do
+            [[ "$resolved" == "$source" || "$resolved" == "${source%/}/"* ]] && continue 2
+        done
+        rm -f -- "$file"
     done
 }
 export -f prune_wpr_php_ini_files
@@ -531,7 +558,7 @@ wpr_compose_applies_php_config() {
                     return 1
                     ;;
             esac
-        elif [[ "$1" == "--no-recreate" || "$1" == "--dry-run" ]]; then
+        elif [[ "$1" == "--no-recreate" || "$1" == "--dry-run" || ("$command" == "watch" && "$1" == "--no-up") ]]; then
             return 1
         fi
         shift
@@ -542,32 +569,53 @@ wpr_compose_applies_php_config() {
 export -f wpr_compose_applies_php_config
 
 ###
-## Print, one per line, the docker compose arguments that create the containers before a command that applies the PHP
-## configuration: its global options, "create" and its --force-recreate, --remove-orphans and --no-build options.
+## Build an up --no-start command with the same service selection and creation options.
+## create has no --no-deps option, so up is needed to preserve that selection.
 ###
 wpr_compose_create_args() {
-    local command=""
-
+    local command="" arg
     while (($# > 0)); do
+        arg="$1"
         if [[ -z "$command" ]]; then
-            case "$1" in
+            case "$arg" in
                 -f | --file | -p | --project-name | --project-directory | --profile | --env-file | --ansi | \
                     --progress | --parallel)
-                    printf '%s\n' "$1"
+                    printf '%s\n' "$arg"
                     shift
                     (($# > 0)) && printf '%s\n' "$1" && shift
                     continue
                     ;;
-                -*)
-                    printf '%s\n' "$1"
-                    ;;
+                -*) printf '%s\n' "$arg" ;;
                 *)
-                    command="$1"
-                    printf 'create\n'
+                    command="$arg"
+                    printf 'up\n--no-start\n'
                     ;;
             esac
-        elif [[ "$1" == "--force-recreate" || "$1" == "--remove-orphans" || "$1" == "--no-build" ]]; then
-            printf '%s\n' "$1"
+        else
+            case "$arg" in
+                --build | --force-recreate | --remove-orphans | --no-build | --no-deps | --always-recreate-deps | \
+                    --quiet-pull | --quiet-build | --renew-anon-volumes | -V | --yes | -y | --pull=* | --scale=*)
+                    printf '%s\n' "$arg"
+                    ;;
+                --pull | --scale)
+                    printf '%s\n' "$arg"
+                    shift
+                    (($# > 0)) && printf '%s\n' "$1" && shift
+                    continue
+                    ;;
+                --attach | --no-attach | --exit-code-from | --timeout | -t | --wait-timeout)
+                    shift
+                    (($# > 0)) && shift
+                    continue
+                    ;;
+                --)
+                    shift
+                    printf '%s\n' "$@"
+                    break
+                    ;;
+                -*) ;;
+                *) printf '%s\n' "$arg" ;;
+            esac
         fi
         shift
     done

@@ -74,17 +74,9 @@ export WPR_SSL_DIR
 WPR_SERVICES_JSON="$(build_wpr_services_payload_json "$model_file")"
 export WPR_SERVICES_JSON
 
-# PHP directives go to a generated ini file mounted in the wordpress service; the PHP-FPM pool, generated inside the
-# container, and Nginx receive their limits as environment variables. A PHP state holds the ini file and those values:
-# - commands that apply the PHP configuration (up, create, watch) use a pending state, built from the current
-#   configuration with a new ini file, and record it as applied only once the containers are created with it;
-# - the other commands use the applied state (php_dir/applied.json), so every container gets an ini and environment
-#   that match. When there is none yet, they use a temporary state built from the current configuration, never
-#   recorded as applied.
-# The ini files are never rewritten, so running containers keep theirs until they are recreated. They are removed only
-# after an apply succeeds, when every container of the project was created with the new one: a failed apply may have
-# recreated some containers with its ini, so its files stay until the next successful apply removes them. A one-off
-# container created by run before an apply keeps working while it runs, but must be recreated to start again.
+# Applying commands use the current PHP configuration. Other commands reuse the most recently applied values.
+# A partial apply can leave containers on different configurations, so its state remains pending. Old INIs are
+# retained while project containers can access them, including containers outside the active Compose profiles.
 php_dir="$(jq -r '.paths.php_dir' "$model_file")"
 php_state_file="$php_dir/applied.json"
 php_applied_ini_file=""
@@ -260,14 +252,68 @@ compose_base_args=(
 compose_args=("$@")
 
 if [[ "$php_applying" == true ]]; then
-    # Create the containers with the pending PHP state first, and record it as applied only when that succeeds: a
-    # failure leaves the containers, the applied state and the ini files on the previous configuration. up and watch
-    # run attached for the whole session, so their own exit status cannot tell when the configuration was applied.
+    # A failed or interrupted create may already have changed containers, so mark the existing state pending first.
+    # On the first apply, use the attempted values since no previous applied state exists.
+    php_marked_state_file="$(mktemp "$php_dir/.applied.XXXXXX")"
+    if [[ -f "$php_applied_ini_file" ]]; then
+        php_previous_state_file="$php_state_file"
+    else
+        php_previous_state_file="$php_pending_state_file"
+    fi
+    if ! jq '.partial = true' "$php_previous_state_file" >"$php_marked_state_file"; then
+        rm -f "$php_marked_state_file"
+        exit 1
+    fi
+    mv -f "$php_marked_state_file" "$php_state_file"
+
+    # Create only the requested services; attached commands may not exit for a long time.
     mapfile -t compose_create_args < <(wpr_compose_create_args "$@")
     run_docker_compose "${compose_base_args[@]}" "${compose_create_args[@]}"
 
-    mv -f "$php_pending_state_file" "$php_state_file"
-    prune_wpr_php_ini_files "$php_dir" "$WPR_PHP__INI_FILE"
+    # A service selection or profile cannot establish that every container received the new configuration.
+    php_partial=false
+    compose_seen_up=false
+    compose_skip_global=false
+    for compose_arg in "${compose_create_args[@]}"; do
+        if [[ "$compose_seen_up" == false ]]; then
+            if [[ "$compose_skip_global" == true ]]; then
+                compose_skip_global=false
+                continue
+            fi
+            case "$compose_arg" in
+                --profile)
+                    php_partial=true
+                    compose_skip_global=true
+                    ;;
+                --profile=*) php_partial=true ;;
+                -f | --file | -p | --project-name | --project-directory | --env-file | --ansi | \
+                    --progress | --parallel) compose_skip_global=true ;;
+                up) compose_seen_up=true ;;
+            esac
+        else
+            case "$compose_arg" in
+                --no-deps) php_partial=true ;;
+                --pull | --scale) compose_skip_value=true ;;
+                -*) ;;
+                *)
+                    if [[ "${compose_skip_value:-false}" == true ]]; then
+                        compose_skip_value=false
+                    else
+                        php_partial=true
+                    fi
+                    ;;
+            esac
+        fi
+    done
+    [[ -n "${COMPOSE_PROFILES:-}" ]] && php_partial=true
+    if [[ "$php_partial" == true ]]; then
+        jq '.partial = true' "$php_pending_state_file" >"$model_file"
+        mv -f "$model_file" "$php_state_file"
+    else
+        mv -f "$php_pending_state_file" "$php_state_file"
+    fi
+
+    prune_wpr_php_ini_files "$php_dir" "$_WPR_PROJECT_NAME" "$WPR_PHP__INI_FILE"
 
     # The containers were just (re)created: do not recreate them again
     compose_args=()

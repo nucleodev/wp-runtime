@@ -284,7 +284,8 @@ class IniRenderingTests(PhpConfigTestCase):
                 self.assertIn(f'error_reporting = {expression}', self.write_ini(data['effective']).splitlines())
 
     def test_malformed_constant_expressions_are_rejected(self):
-        for expression in ('E_ALL & ~(E_DEPRECATED', 'E_ALL) & (E_STRICT', 'E_ALL & ()'):
+        for expression in ('E_ALL & ~(E_DEPRECATED', 'E_ALL) & (E_STRICT', 'E_ALL & ()', '(E_ALL &) E_NOTICE', 'E_ALL (E_NOTICE)', 'E_ALL & | E_NOTICE',
+                           'E_ALL ! E_NOTICE', '(~)', 'E_ALL &'):
             with self.subTest(expression=expression):
                 stderr = self.reject(f'php:\n  ini:\n    error_reporting: "{expression}"\n')
                 self.assertIn('invalid constant expression', stderr)
@@ -366,21 +367,181 @@ class PhpStateTests(PhpConfigTestCase):
         self.assertEqual(self.state_status(project), 'not_applied')
         self.apply(project)
         self.assertEqual(self.state_status(project), 'applied')
+        state_file = self.dir / 'php/applied.json'
+        state = json.loads(state_file.read_text())
+        state['partial'] = True
+        state_file.write_text(json.dumps(state))
+        self.assertEqual(self.state_status(project), 'pending')
+        self.apply(project)
         self.assertEqual(self.state_status('php:\n  ini:\n    memory_limit: 512M\n'), 'pending')
         self.assertEqual(self.state_status(project + '  fpm:\n    request_terminate_timeout: 600\n'), 'pending')
         (self.dir / 'php/applied.json').write_text('{"version": 0}')
         self.assertEqual(self.state_status(project), 'not_applied')
 
-    def test_prune_keeps_only_the_given_ini_files(self):
+    def compose_apply(self, project, fail, *args, env=None):
+        data, _ = self.resolve(project)
+        root = str(self.dir)
+        model = {
+            'php_effective': data['effective'], 'nginx': data['nginx'],
+            'paths': {key: root for key in ('php_dir', 'ssl_dir', 'wordpress_root_dir', 'npm_cache_dir',
+                                           'yarn_cache_dir', 'composer_cache_dir', 'corepack_cache_dir',
+                                           'mariadb_data_dir')},
+            'webserver': {'hostname': 'localhost', 'port': 80, 'port_ssl': 443},
+            'wordpress': {'debug': False, 'environment_type': 'local', 'db_user': 'user', 'db_password': 'pass',
+                          'db_name': 'db', 'db_charset': 'utf8', 'table_prefix': 'wp_'},
+            'mariadb': {'version': '10', 'port': 3306, 'root_password': 'pass'},
+            'active_project': {'container_path': '/var/www/html/demo', 'host_path': root, 'kind': 'theme'},
+            'mapped_projects': [],
+        }
+        model['paths']['php_dir'] = str(self.dir / 'php')
+        model_file = self.dir / 'compose-model.json'
+        model_file.write_text(json.dumps(model))
+        script = r'''
+            source "$1/lib/php.sh"
+            _WPR_DIR=$1 _WPR_PROJECT_ROOT=$2 _WPR_PROJECT_NAME=${TEST_PROJECT:-test-project} _WPR_CONFIG_FILE=unused
+            _WPR_DEFAULT_CONFIG_FILE=unused _WPR_IMAGE_NAME=test _WPR_VERSION=1 WPR_RUNTIME__IMAGE_TAG=test
+            TEST_MODEL=$3 TEST_FAIL=$4
+            shift 4
+            requires_wpr_project() { :; }
+            load_wpr_runtime_env() { :; }
+            build_wpr_model_file() { cp "$TEST_MODEL" "$1"; }
+            prepare_wpr_host_paths() { :; }
+            build_wpr_services_payload_json() { echo '{}'; }
+            get_docker_image_builder_version() { echo 1; }
+            if [[ -n ${TEST_COMPOSE:-} ]]; then
+                run_docker_compose() {
+                    while [[ $# -gt 0 && $1 != up ]]; do shift; done
+                    command docker compose -p "$_WPR_PROJECT_NAME" -f "$TEST_COMPOSE" "$@"
+                }
+            else
+                run_docker_compose() { [[ $TEST_FAIL != 1 ]]; }
+                docker() { [[ $1 == ps ]]; }
+            fi
+            source "$_WPR_DIR/commands/docker/compose.sh" "$@"
+        '''
+        return subprocess.run(['bash', '-c', script, '_', str(ROOT), root, str(model_file), str(int(fail)), *args],
+                              capture_output=True, text=True, env=env)
+
+    def test_failed_apply_marks_previous_state_pending_until_full_apply(self):
+        project = 'php:\n  ini:\n    memory_limit: 256M\n'
+        self.apply(project)
+        state_file = self.dir / 'php/applied.json'
+        previous = json.loads(state_file.read_text())
+        changed_project = 'php:\n  ini:\n    memory_limit: 512M\n'
+        result = self.compose_apply(changed_project, True, 'up', '-d', '--no-deps', 'wordpress')
+        self.assertNotEqual(result.returncode, 0, result.stderr)
+        state = json.loads(state_file.read_text())
+        self.assertEqual(state, dict(previous, partial=True))
+        self.assertEqual(self.state_status(project), 'pending')
+        self.assertEqual(self.state_status(changed_project), 'pending')
+        self.assertEqual(len(list((self.dir / 'php').glob('zz-wp-runtime.*.ini'))), 2)
+        result = self.compose_apply(project, False, 'up', '-d')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.state_status(project), 'applied')
+
+    def test_failed_first_apply_is_pending(self):
+        project = 'php:\n  ini:\n    memory_limit: 256M\n'
+        result = self.compose_apply(project, True, 'up', '-d', '--no-deps', 'wordpress')
+        self.assertNotEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.state_status(project), 'pending')
+        state = json.loads((self.dir / 'php/applied.json').read_text())
+        self.assertTrue(state['partial'])
+        self.assertTrue((self.dir / 'php' / state['ini_file']).is_file())
+
+    @unittest.skipUnless(os.environ.get('WPR_TEST_DOCKER') == '1', 'set WPR_TEST_DOCKER=1 for Docker integration')
+    def test_docker_recreation_failure_leaves_status_pending(self):
+        project = 'php:\n  ini:\n    memory_limit: 256M\n'
+        changed_project = 'php:\n  ini:\n    memory_limit: 512M\n'
+        self.apply(project)
+        previous = json.loads((self.dir / 'php/applied.json').read_text())
+        old_ini = self.dir / 'php' / previous['ini_file']
+        new_ini = self.write_ini_file(changed_project)
+        valid_mount = self.dir / 'valid.txt'
+        valid_mount.write_text('valid')
+        compose = self.dir / 'integration-compose.yml'
+        compose.write_text("""services:
+  wordpress:
+    image: php:8.2-cli
+    command: sleep 300
+    volumes:
+      - type: bind
+        source: ${TEST_INI}
+        target: /tmp/test.ini
+        bind:
+          create_host_path: false
+  nginx:
+    image: php:8.2-cli
+    command: sleep 300
+    depends_on:
+      - wordpress
+    volumes:
+      - type: bind
+        source: ${TEST_MOUNT}
+        target: /tmp/test.txt
+        bind:
+          create_host_path: false
+""")
+        project_name = 'wpr-failure-' + self.dir.name.lower()
+        env = dict(os.environ, TEST_PROJECT=project_name, TEST_COMPOSE=str(compose),
+                   TEST_INI=str(old_ini), TEST_MOUNT=str(valid_mount))
+        base = ['docker', 'compose', '-p', project_name, '-f', str(compose)]
+        self.addCleanup(subprocess.run, base + ['down', '--remove-orphans'], env=env,
+                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        subprocess.run(base + ['up', '-d'], env=env, check=True, capture_output=True)
+        old_id = subprocess.check_output(base + ['ps', '-aq', 'wordpress'], env=env, text=True).strip()
+        env.update(TEST_INI=str(new_ini), TEST_MOUNT=str(self.dir / 'missing.txt'))
+        result = self.compose_apply(changed_project, False, 'up', '-d', 'nginx', env=env)
+        self.assertNotEqual(result.returncode, 0, result.stderr)
+        self.assertIn('missing.txt', result.stderr)
+        new_id = subprocess.check_output(base + ['ps', '-aq', 'wordpress'], env=env, text=True).strip()
+        self.assertNotEqual(new_id, old_id, 'WordPress must have been recreated before the failure')
+        self.assertEqual(json.loads((self.dir / 'php/applied.json').read_text()), dict(previous, partial=True))
+        self.assertEqual(self.state_status(project), 'pending')
+        self.assertEqual(self.state_status(changed_project), 'pending')
+        env['TEST_MOUNT'] = str(valid_mount)
+        result = self.compose_apply(changed_project, False, 'up', '-d', env=env)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.state_status(changed_project), 'applied')
+
+    def test_prune_keeps_mounted_and_current_ini_files(self):
         php_dir = self.dir / 'php'
         php_dir.mkdir()
         for name in ('zz-wp-runtime.ini', 'zz-wp-runtime.1.ini', 'zz-wp-runtime.2.ini', 'zz-wp-runtime.3.ini',
                      '.zz-wp-runtime.Ab12Cd', 'applied.json'):
             (php_dir / name).write_text('x')
-        run_lib('prune_wpr_php_ini_files "$@"', str(php_dir), str(php_dir / 'zz-wp-runtime.3.ini'),
-                str(php_dir / 'zz-wp-runtime.2.ini'))
+        inspect = self.dir / 'inspect.json'
+        inspect.write_text(json.dumps([{'Mounts': [{'Type': 'bind', 'Source': str(php_dir / 'zz-wp-runtime.2.ini')}]}]))
+        script = ("mock_file=$1; shift; docker() { if [[ $1 == ps ]]; then [[ $2 == -aq && $3 == --filter && $4 == label=com.docker.compose.project=test-project ]] || return 1; echo container; "
+                  "else cat \"$mock_file\"; fi; }; prune_wpr_php_ini_files \"$@\"")
+        run_lib(script, str(inspect), str(php_dir), 'test-project', str(php_dir / 'zz-wp-runtime.3.ini'))
         self.assertEqual(sorted(p.name for p in php_dir.iterdir()),
-                         ['applied.json', 'zz-wp-runtime.2.ini', 'zz-wp-runtime.3.ini'])
+                         ['.zz-wp-runtime.Ab12Cd', 'applied.json', 'zz-wp-runtime.2.ini', 'zz-wp-runtime.3.ini'])
+
+    def test_prune_keeps_files_under_mounted_directory(self):
+        php_dir = self.dir / 'php'
+        php_dir.mkdir()
+        ini = php_dir / 'zz-wp-runtime.1.ini'
+        ini.write_text('x')
+        inspect = self.dir / 'inspect.json'
+        inspect.write_text(json.dumps([{'Mounts': [{'Type': 'bind', 'Source': str(self.dir)}]}]))
+        script = ("mock_file=$1; shift; docker() { if [[ $1 == ps ]]; then [[ $2 == -aq && $3 == --filter && $4 == label=com.docker.compose.project=test-project ]] || return 1; echo container; "
+                  "else cat \"$mock_file\"; fi; }; prune_wpr_php_ini_files \"$@\"")
+        run_lib(script, str(inspect), str(php_dir), 'test-project')
+        self.assertTrue(ini.exists())
+
+    def test_prune_skips_cleanup_when_docker_inspection_fails(self):
+        php_dir = self.dir / 'php'
+        php_dir.mkdir()
+        ini = php_dir / 'zz-wp-runtime.1.ini'
+        ini.write_text('x')
+        for script in ("docker() { return 1; }; prune_wpr_php_ini_files \"$@\"",
+                       "docker() { if [[ $1 == ps ]]; then [[ $2 == -aq && $3 == --filter && $4 == label=com.docker.compose.project=test-project ]] || return 1; echo container; else return 1; fi; }; "
+                       "prune_wpr_php_ini_files \"$@\"",
+                       "docker() { if [[ $1 == ps ]]; then [[ $2 == -aq && $3 == --filter && $4 == label=com.docker.compose.project=test-project ]] || return 1; echo container; else echo invalid; fi; }; "
+                       "prune_wpr_php_ini_files \"$@\""):
+            with self.subTest(script=script):
+                run_lib(script, str(php_dir), 'test-project')
+                self.assertTrue(ini.exists())
 
 
 class ComposeCommandTests(unittest.TestCase):
@@ -399,17 +560,78 @@ class ComposeCommandTests(unittest.TestCase):
     def test_other_commands_keep_the_applied_configuration(self):
         for args in ([], ['down', '--remove-orphans'], ['stop'], ['ps'], ['config'], ['start'], ['restart'],
                      ['run', '--rm', 'wordpress', 'wp'], ['scale', 'wordpress=2'], ['up', '--no-recreate'],
-                     ['--dry-run', 'up'], ['up', '--dry-run'], ['exec', 'wordpress', 'npm', 'run', 'up'],
+                     ['--dry-run', 'up'], ['up', '--dry-run'], ['watch', '--no-up'], ['exec', 'wordpress', 'npm', 'run', 'up'],
                      ['logs', '-f', 'up'], ['--profile', 'up', 'ps'], ['-p']):
             with self.subTest(args=args):
                 self.assertFalse(self.applies(*args))
 
     def test_create_arguments(self):
         self.assertEqual(self.create_args('up', '--no-build', '--force-recreate', '--remove-orphans'),
-                         ['create', '--no-build', '--force-recreate', '--remove-orphans'])
+                         ['up', '--no-start', '--no-build', '--force-recreate', '--remove-orphans'])
         self.assertEqual(self.create_args('--profile', 'dev', '--ansi=never', 'up', '-d', '--wait', 'nginx'),
-                         ['--profile', 'dev', '--ansi=never', 'create'])
-        self.assertEqual(self.create_args('watch'), ['create'])
+                         ['--profile', 'dev', '--ansi=never', 'up', '--no-start', 'nginx'])
+        self.assertEqual(self.create_args('watch'), ['up', '--no-start'])
+        self.assertEqual(self.create_args('up', '-d', '--no-deps', 'wordpress'),
+                         ['up', '--no-start', '--no-deps', 'wordpress'])
+        self.assertEqual(self.create_args('up', '--wait-timeout', '30', '--scale', 'wordpress=2', 'wordpress'),
+                         ['up', '--no-start', '--scale', 'wordpress=2', 'wordpress'])
+
+
+@unittest.skipUnless(os.environ.get('WPR_TEST_DOCKER') == '1', 'set WPR_TEST_DOCKER=1 for Docker integration')
+class ComposeContainerTests(ComposeCommandTests):
+    def test_prune_retains_ini_of_stopped_container(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            old = root / 'zz-wp-runtime.1.ini'
+            current = root / 'zz-wp-runtime.2.ini'
+            unused = root / 'zz-wp-runtime.3.ini'
+            for ini in (old, current, unused):
+                ini.write_text('precision = 7\n')
+            container = subprocess.check_output(['docker', 'create', '--label', 'com.docker.compose.project=test-project', '--mount',
+                                                 f'type=bind,src={old},dst=/tmp/test.ini,readonly',
+                                                 'php:8.2-cli'], text=True).strip()
+            self.addCleanup(subprocess.run, ['docker', 'rm', '-f', container],
+                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            run_lib('prune_wpr_php_ini_files "$@"', str(root), 'test-project', str(current))
+            self.assertTrue(old.exists())
+            self.assertTrue(current.exists())
+            self.assertFalse(unused.exists())
+            subprocess.run(['docker', 'rm', container], check=True, capture_output=True)
+            run_lib('prune_wpr_php_ini_files "$@"', str(root), 'test-project', str(current))
+            self.assertFalse(old.exists())
+
+    def test_selected_service_does_not_stop_other_containers(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            compose = root / 'compose.yaml'
+            compose.write_text("""services:
+  wordpress:
+    image: php:8.2-cli
+    command: sleep 300
+    environment:
+      PHP_SETTING: ${PHP_SETTING}
+  nginx:
+    image: php:8.2-cli
+    command: sleep 300
+    environment:
+      PHP_SETTING: ${PHP_SETTING}
+  mariadb:
+    image: php:8.2-cli
+    command: sleep 300
+""")
+            base = ['docker', 'compose', '-p', 'wpr-test-' + root.name.lower(), '-f', str(compose)]
+            env = dict(os.environ, PHP_SETTING='old')
+            self.addCleanup(subprocess.run, base + ['down', '--remove-orphans'], env=env,
+                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            subprocess.run(base + ['up', '-d'], env=env, check=True, capture_output=True)
+            nginx = subprocess.check_output(base + ['ps', '-q', 'nginx'], env=env, text=True).strip()
+            env['PHP_SETTING'] = 'new'
+            subprocess.run(base + self.create_args('up', '-d', '--no-deps', 'wordpress'),
+                           env=env, check=True, capture_output=True)
+            subprocess.run(base + ['up', '-d', '--no-deps', 'wordpress'], env=env, check=True, capture_output=True)
+            self.assertEqual(subprocess.check_output(base + ['ps', '-q', 'nginx'], env=env, text=True).strip(), nginx)
+            self.assertEqual(subprocess.check_output(['docker', 'inspect', '-f', '{{.State.Running}}', nginx],
+                                                     text=True).strip(), 'true')
 
 
 class FpmGeneratorTests(unittest.TestCase):

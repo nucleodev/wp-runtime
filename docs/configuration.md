@@ -163,13 +163,14 @@ credentials from `wpr projects:list --format json` (for example, `.wordpress.db_
 #### When changes apply
 
 PHP changes are applied when containers are created: by `wpr up`, or by `wpr docker:compose up`, `create`, or `watch`
-(without `--no-recreate`), which first run `docker compose create` to recreate the WordPress and Nginx containers
-whose PHP configuration changed. The configuration is recorded as applied only when that succeeds; if it fails, the
-containers and the next commands stay on the previous configuration. Other commands (`run`, `scale`, `start`,
-`restart`, `exec`, `stop`, `down`, ...) keep the configuration already applied, so the PHP CLI, PHP-FPM, and Nginx of
-the environment always agree. These commands, and `wpr down`, also keep working when the PHP configuration
-is invalid; the commands that apply it report the error. `wpr projects:list` also works with an invalid configuration
-and shows the error in place of the PHP values (`php_config_error` in `--format json`).
+(without `--no-recreate`, or `--no-up` for `watch`). These commands first run `docker compose up --no-start` with the
+same service selection. Before that step, the previously applied state is marked pending because some containers may be recreated even if the
+step fails. When there is no previous state, the attempted configuration is recorded as pending. After the step
+succeeds, its configuration is recorded. A partial update can leave services on different
+configurations and is reported as pending until a full update succeeds. Other commands (`run`, `scale`, `start`,
+`restart`, `exec`, `stop`, `down`, ...) reuse the last recorded configuration. These commands, and `wpr down`, also keep
+working when the PHP configuration is invalid; the commands that apply it report the error. `wpr projects:list` also
+works with an invalid configuration and shows the error in place of the PHP values (`php_config_error` in `--format json`).
 
 ### `path_mappings`
 
@@ -355,4 +356,4 @@ Uploads are now always stored under `.wp-runtime/wordpress/wp-content/uploads`.
 
 Development SSL certificates are automatically generated in this directory when the environment starts. The runtime prefers `mkcert` when available and falls back to `openssl`.
 
-`.wp-runtime/php/zz-wp-runtime.<checksum>.ini` is generated from `php.ini` when the PHP configuration is applied and is mounted read-only in the WordPress container. Each content gets its own file, never rewritten, so running containers keep theirs until they are recreated; only the applied file is kept. Files are removed only after an apply succeeds: a failed apply may have recreated some containers with its ini, so its files stay until the next successful apply removes them. A one-off container created with `wpr docker:compose run` (without `--rm`) before an apply keeps working while it runs, but must be recreated to start again. `.wp-runtime/php/applied.json` records the applied ini file and the PHP-FPM and Nginx values passed with it; it is written only by a successful apply. The image ships a fallback ini with the `configs/defaults.yml` values, used only when the image runs without `wpr`.
+`.wp-runtime/php/zz-wp-runtime.<checksum>.ini` is generated from `php.ini` when the PHP configuration is applied and is mounted read-only in the WordPress container. Each content gets its own file, never rewritten, so running containers keep theirs until they are recreated; After a successful update, unused INIs are removed only when Docker confirms that no container belonging to the current Compose project mounts them or a parent directory. Stopped and one-off project containers are included; if inspection fails, cleanup is skipped. Temporary files are retained because another process may be writing them. A partial update is reported as pending until a full update succeeds. A one-off container created with `wpr docker:compose run` (without `--rm`) before an apply keeps working while it runs, but must be recreated to start again. `.wp-runtime/php/applied.json` records the applied ini file and the PHP-FPM and Nginx values passed with it; it is marked pending before an apply and updated with the new values after a successful apply. The image ships a fallback ini with the `configs/defaults.yml` values, used only when the image runs without `wpr`.
