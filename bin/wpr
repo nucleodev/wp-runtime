@@ -20,10 +20,14 @@ export _WPR_VERSION
 
 source "$_WPR_DIR/lib/helpers.sh"
 source "$_WPR_DIR/lib/docker.sh"
+source "$_WPR_DIR/lib/images.sh"
 source "$_WPR_DIR/lib/commands.sh"
 source "$_WPR_DIR/lib/project.sh"
 source "$_WPR_DIR/lib/manifest.sh"
 source "$_WPR_DIR/lib/php.sh"
+
+_WPR_BUILD_ENVIRONMENT="$(get_wpr_build_environment "$_WPR_DIR")"
+export _WPR_BUILD_ENVIRONMENT
 
 ##
 # Check whether required dependencies are installed.

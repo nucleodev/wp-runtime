@@ -23,6 +23,9 @@ project's Docker Compose plugin. To avoid conflicts with `hk`, the setup removes
 
 When mise is activated, the project configuration provides the `wpr-dev` shell alias for the checkout's `bin/wpr`.
 
+Images built by the checkout get a `-dev` tag suffix (for example, `php8.3-node22-dev`) and the
+`wp-runtime.build.environment=development` label, so they never replace the images of an installed `wpr`.
+
 Optionally, create a global symlink from the repository root if you prefer a command outside the activated project:
 
 ```bash

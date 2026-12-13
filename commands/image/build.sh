@@ -19,10 +19,11 @@ cd "$_WPR_DIR/docker" || exit 1
 export PHP_VERSION="${usage_php:-${WPR_RUNTIME__PHP_VERSION:?--php é obrigatório}}"
 export NODE_VERSION="${usage_node:-${WPR_RUNTIME__NODE_VERSION:?--node é obrigatório}}"
 
-if is_true "${usage_include_sqlsrv:-}" >/dev/null 2>&1; then
+# The Dockerfile only accepts "yes", while the project configuration uses any true value
+if is_true "${usage_include_sqlsrv:-}" || is_true "${WPR_RUNTIME__INCLUDE_SQLSRV:-}"; then
     export INCLUDE_SQLSRV="yes"
 else
-    export INCLUDE_SQLSRV="${WPR_RUNTIME__INCLUDE_SQLSRV:-no}"
+    export INCLUDE_SQLSRV="no"
 fi
 
 export IMAGE_TAG="${usage_tag_name:-${WPR_RUNTIME__IMAGE_TAG:-$(generate_wpr_image_tag "$PHP_VERSION" "$NODE_VERSION" "$INCLUDE_SQLSRV")}}"

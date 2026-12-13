@@ -92,10 +92,26 @@ wpr projects:list --format json # Credentials masked; add --show-secrets to show
 wpr docker:compose ps          # Run Docker Compose in the project context
 wpr docker:compose config
 wpr image:build                # Build the configured base image
+wpr image:prune                # Remove unused images from previous versions
 wpr docker:dip wordpress bash  # Run Dip (requires Dip)
 ```
 
 Run `wpr --help` to see all commands and options.
+
+### Removing old images
+
+Each WP Runtime version builds its own images, and the replaced ones stay on disk. `wpr image:prune` lists the images
+from previous versions and those left untagged by a newer build, then asks for confirmation before removing them. Images
+used by any container are kept.
+
+- `--all`: also remove unused images from the current version.
+- `--force`: also remove **stopped** containers that use those images. Their volumes are kept, and active containers are
+  never removed; run `wpr down` in the project first.
+- `--dry-run`: only show what would be removed.
+- `--yes`: skip the confirmation.
+
+`wpr image:clear` is an alias of this command. See [image labels](docs/configuration.md#image-labels) to filter images
+with Docker directly.
 
 ## Updating
 
