@@ -28,7 +28,7 @@
 - `.scratch/`: drafts and experiments; do not treat them as authoritative without confirmation.
 
 ## Observed conventions
-- `bin/wpr`, `mise-tasks/setup.sh`, and `commands/image/clear.sh` use `set -euo pipefail`; preserve that pattern when editing similar executable scripts.
+- `bin/wpr`, `mise-tasks/setup.sh`, and `commands/image/prune.sh` use `set -euo pipefail`; preserve that pattern when editing similar executable scripts.
 - Files in `lib/` use loading guards (`__WPR_*_LOADED`) and export reusable functions; follow this pattern when extending existing libraries.
 - The consuming project configuration is read from `wp-runtime.yml|yaml`, optionally overridden by `wp-runtime.override.yml|yaml`, with `configs/defaults.yml` as fallback; preserve this hierarchy when changing configuration loading.
 - Local development SSL certificates must be generated in the consuming project under `.wp-runtime/ssl`, rather than tracked as repository artifacts.
@@ -45,14 +45,17 @@
 - CI workflow: `.github/workflows/format.yml` runs `shfmt -w .` when shell scripts or formatting files change.
 - Local task: `mise run format` runs `shfmt -w .`.
 - Tests: `tests/` uses Python `unittest` (`mise run test`); `tests/test_php_config.py` covers PHP configuration
-  resolution and the PHP-FPM pool generator.
+  resolution and the PHP-FPM pool generator, and `tests/test_images.py` covers image tags, labels, and pruning.
 - Do not assume type checking or linting beyond what is explicitly configured in the repository.
 
 ## Areas requiring care
 - `docker/Dockerfile` and `docker/rootfs/` affect the base image and the entire runtime.
 - `templates/compose.yaml` defines the CLI fallback/base Compose file, and `commands/docker/compose.sh` controls its selection and assembly.
 - `mise.toml`, `mise-tasks/setup.sh`, `hk.pkl`, and `.github/workflows/format.yml` affect bootstrap, hooks, and local/CI automation.
-- `commands/image/clear.sh` is destructive and removes Docker images; retain the existing interactive confirmation.
+- `commands/image/prune.sh` is destructive and removes Docker images (and stopped containers with `--force`); retain the
+  interactive confirmation and never remove active containers. Image selection lives in `lib/images.sh`.
+- Image labels are defined in `docker/docker-bake.hcl` and `docker/Dockerfile`; `image:prune` depends on the title and
+  version labels. Add one `wp-runtime.addon.<name>` label per new image addon.
 - Avoid reading or exposing real contents of `.env` and `.secrets` unless explicitly needed.
 
 ## Authoritative sources

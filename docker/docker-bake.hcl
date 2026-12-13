@@ -60,6 +60,14 @@ variable "INCLUDE_SQLSRV" {
     }
 }
 
+variable "_WPR_BUILD_ENVIRONMENT" {
+    type    = string
+    validation {
+        condition     = contains(["development", "release"], _WPR_BUILD_ENVIRONMENT)
+        error_message = "_WPR_BUILD_ENVIRONMENT must be \"development\" or \"release\"."
+    }
+}
+
 target "wordpress" {
     context    = "."
     dockerfile = "Dockerfile"
@@ -70,6 +78,17 @@ target "wordpress" {
         PHP_VERSION = PHP_VERSION
         NODE_VERSION = NODE_VERSION
         INCLUDE_SQLSRV = INCLUDE_SQLSRV
+    }
+
+    # The title, version, and creation date labels are defined in the Dockerfile.
+    # Each addon has its own label because Docker filters match the whole value, not an item in a list. Null labels are
+    # omitted, so an addon label exists only when the addon is installed, and the build environment label only in images
+    # built from the wp-runtime development repository.
+    labels = {
+        "wp-runtime.build.environment" = _WPR_BUILD_ENVIRONMENT == "development" ? "development" : null
+        "wp-runtime.php.version" = PHP_VERSION
+        "wp-runtime.node.version" = NODE_VERSION
+        "wp-runtime.addon.sqlsrv" = INCLUDE_SQLSRV == "yes" ? "true" : null
     }
 
     tags = [

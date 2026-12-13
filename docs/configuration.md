@@ -357,3 +357,24 @@ Uploads are now always stored under `.wp-runtime/wordpress/wp-content/uploads`.
 Development SSL certificates are automatically generated in this directory when the environment starts. The runtime prefers `mkcert` when available and falls back to `openssl`.
 
 `.wp-runtime/php/zz-wp-runtime.<checksum>.ini` is generated from `php.ini` when the PHP configuration is applied and is mounted read-only in the WordPress container. Each content gets its own file, never rewritten, so running containers keep theirs until they are recreated; After a successful update, unused INIs are removed only when Docker confirms that no container belonging to the current Compose project mounts them or a parent directory. Stopped and one-off project containers are included; if inspection fails, cleanup is skipped. Temporary files are retained because another process may be writing them. A partial update is reported as pending until a full update succeeds. A one-off container created with `wpr docker:compose run` (without `--rm`) before an apply keeps working while it runs, but must be recreated to start again. `.wp-runtime/php/applied.json` records the applied ini file and the PHP-FPM and Nginx values passed with it; it is marked pending before an apply and updated with the new values after a successful apply. The image ships a fallback ini with the `configs/defaults.yml` values, used only when the image runs without `wpr`.
+
+## Image labels
+
+Images built by `wpr` have these labels, which the containers created from them inherit:
+
+| Label                              | Value                                                                           |
+|------------------------------------|---------------------------------------------------------------------------------|
+| `org.opencontainers.image.title`   | `WP Runtime`                                                                    |
+| `org.opencontainers.image.version` | `wpr` version that built the image                                              |
+| `org.opencontainers.image.created` | build date                                                                      |
+| `wp-runtime.php.version`           | PHP version requested for the build                                             |
+| `wp-runtime.node.version`          | Node version requested for the build                                            |
+| `wp-runtime.build.environment`     | `development` when built from the `wp-runtime` Git repository; absent otherwise |
+| `wp-runtime.addon.<name>`          | `true` when the addon is installed; absent otherwise (currently: `sqlsrv`)      |
+
+The `wordpress`, `nginx`, and `mariadb` containers also have `wp-runtime.project`, with the project name.
+
+```bash
+docker image ls --all --filter label=wp-runtime.addon.sqlsrv=true
+docker container ls --all --filter label=wp-runtime.project=my-project
+```

@@ -27,6 +27,8 @@ export -f requires_wpr_project
 
 ###
 ## Generate the WP Runtime image tag from the PHP and Node versions and whether SQLSRV is included.
+##
+## Images built by the development repository get a "-dev" suffix, so they never replace those of an installed wpr.
 ###
 generate_wpr_image_tag() {
     local php_version="${1:?A versão do PHP é obrigatório}"
@@ -37,6 +39,10 @@ generate_wpr_image_tag() {
 
     if is_true "$include_sqlsrv"; then
         image_tag+="-sqlsrv"
+    fi
+
+    if [[ "${_WPR_BUILD_ENVIRONMENT:-}" == "development" ]]; then
+        image_tag+="-dev"
     fi
 
     echo "$image_tag"
