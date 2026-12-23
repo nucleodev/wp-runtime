@@ -36,17 +36,19 @@ RUN apt-get update -y \
 # SQL Server and PECL extension installation
 ARG INCLUDE_SQLSRV=""
 RUN if [ "$INCLUDE_SQLSRV" = "yes" ]; then \
-        apt-get update -y \
+# 5.13.x requires PHP 8.3+; 5.10.1 is the last release that supports PHP 7.4 and also builds on PHP 8.2
+        SQLSRV_VERSION="$(php -r 'echo PHP_VERSION_ID >= 80300 ? "5.13.3" : "5.10.1";')" \
+        && apt-get update -y \
 # Install dependencies
-        && apt-get install -y --no-install-recommends gnupg2 unixodbc-dev \
-# Add the official Microsoft SQL Server repository
-        && curl https://packages.microsoft.com/keys/microsoft.asc | apt-key add - \
-        && curl https://packages.microsoft.com/config/debian/$(. /etc/os-release && echo "$VERSION_ID")/prod.list > /etc/apt/sources.list.d/mssql-release.list \
+        && apt-get install -y --no-install-recommends unixodbc-dev $PHPIZE_DEPS \
+# Add the official Microsoft repository and its signing key (apt-key no longer exists in Debian 13)
+        && curl -fsSL -o /tmp/packages-microsoft-prod.deb "https://packages.microsoft.com/config/debian/$(. /etc/os-release && echo "$VERSION_ID")/packages-microsoft-prod.deb" \
+        && dpkg -i /tmp/packages-microsoft-prod.deb \
+        && rm /tmp/packages-microsoft-prod.deb \
         && apt-get update -y \
 # Install the SQL Server ODBC driver and command-line tools
         && ACCEPT_EULA=Y apt-get install -y --no-install-recommends msodbcsql18 mssql-tools18 \
-# PHP 7.4-compatible version
-        && pecl install sqlsrv-5.10.1 pdo_sqlsrv-5.10.1 \
+        && pecl install "sqlsrv-$SQLSRV_VERSION" "pdo_sqlsrv-$SQLSRV_VERSION" \
         && docker-php-ext-enable sqlsrv pdo_sqlsrv \
 # Clear the apt cache
         && rm -rf /var/lib/apt/lists/* ; \
