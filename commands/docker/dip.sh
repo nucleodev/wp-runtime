@@ -3,7 +3,7 @@ set -Eeuo pipefail
 
 # Run dip with the configuration applied
 
-check_dependency "dip" "mise use -g ruby@latest && mise use -g gem:dip@latest" "exit"
+check_dependency "dip" "Install with: mise use -g ruby@latest && mise use -g gem:dip@latest" "exit"
 
 requires_wpr_project
 
@@ -29,7 +29,9 @@ resolved_compose_file="$(mktemp --suffix=.yml)"
 resolved_dip_file="$(mktemp --suffix=.yml)"
 trap 'rm -f "$resolved_compose_file" "$resolved_dip_file"' EXIT
 
-run_wpr docker:compose config >"$resolved_compose_file"
+# Dip starts containers from this configuration, so make sure the image is built and current, which "config" alone
+# does not do. The variable is scoped to this call, so the commands dip runs do not inherit it.
+WPR_COMPOSE_REQUIRE_IMAGE="true" run_wpr docker:compose config >"$resolved_compose_file"
 
 WPR_DIP_COMPOSE_FILE="$resolved_compose_file" \
     yq eval '.compose.files = [strenv(WPR_DIP_COMPOSE_FILE)]' "$_WPR_DIR/templates/dip.yml" >"$resolved_dip_file"
