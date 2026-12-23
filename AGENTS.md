@@ -12,9 +12,10 @@
 ## Where to find things
 - `bin/wpr`: CLI entry point; bootstraps `usage`, validates dependencies, and resolves commands.
 - `wpr.usage.kdl`: specification of CLI commands and aliases.
-- `commands/`: subcommand implementations (`docker/`, `image/`, `projects/`, plus `up.sh` and `down.sh`).
+- `commands/`: subcommand implementations (`db/`, `docker/`, `image/`, `projects/`, plus `up.sh` and `down.sh`).
 - `lib/`: shared helpers for dependencies, command resolution, YAML configuration loading (`manifest.sh`),
   and PHP configuration resolution (`php.sh`).
+- `lib/database.sh` defines the engine-agnostic contract for the `db:*` commands; each engine family is a driver in `lib/database/<driver>.sh` (`mysql`, covering MariaDB and MySQL, `postgres`, and `sqlsrv`).
 - `configs/defaults.yml`: default environment values, including the `php.ini` and `php.fpm` defaults.
 - `templates/compose.yaml`: base Compose file used when the target project does not provide one.
 - `templates/dip.yml` defines the base Dip interactions; the actual Compose file for `wpr docker:dip` must still be resolved by `commands/docker/compose.sh` to avoid drift from the active stack.

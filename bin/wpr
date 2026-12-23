@@ -25,6 +25,7 @@ source "$_WPR_DIR/lib/commands.sh"
 source "$_WPR_DIR/lib/project.sh"
 source "$_WPR_DIR/lib/manifest.sh"
 source "$_WPR_DIR/lib/php.sh"
+source "$_WPR_DIR/lib/database.sh"
 
 _WPR_BUILD_ENVIRONMENT="$(get_wpr_build_environment "$_WPR_DIR")"
 export _WPR_BUILD_ENVIRONMENT
