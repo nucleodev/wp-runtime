@@ -30,12 +30,12 @@ class RuntimeEnvTests(unittest.TestCase):
             return result.stdout.splitlines()
 
     def test_defaults_are_neutral(self):
-        self.assertEqual(self.load('project: {kind: theme, slug: demo}\n'), ['UTC', 'en_US.UTF-8', 'php8.3-node22'])
+        self.assertEqual(self.load('project: {kind: theme, slug: demo}\n'), ['UTC', 'en_US.UTF-8', 'php8.5-node26'])
 
     def test_project_and_override_values_do_not_change_the_image_tag(self):
         values = self.load('runtime: {timezone: America/Sao_Paulo, locale: pt_BR.UTF-8}\n',
                            'runtime: {timezone: Europe/Lisbon}\n')
-        self.assertEqual(values, ['Europe/Lisbon', 'pt_BR.UTF-8', 'php8.3-node22'])
+        self.assertEqual(values, ['Europe/Lisbon', 'pt_BR.UTF-8', 'php8.5-node26'])
 
 
 if __name__ == '__main__':

@@ -288,8 +288,8 @@ project:
   slug: my-theme # slug used for the logical name and container path
 
 runtime:
-  php_version: 8.3 # PHP version in the image
-  node_version: 22 # Node version in the image
+  php_version: 8.5 # PHP version in the image
+  node_version: 26 # Node version in the image
   include_sqlsrv: false # installs sqlsrv/pdo_sqlsrv when true
   restart: no # container restart policy: no, always, on-failure, or unless-stopped
   timezone: UTC # container time zone (IANA name)
