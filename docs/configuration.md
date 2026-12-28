@@ -32,6 +32,12 @@ Defines the base image and the settings required for the environment.
 - `runtime.node_version`: Node version used by the image.
 - `runtime.include_sqlsrv`: whether to install the `sqlsrv` and `pdo_sqlsrv` drivers in the image.
 - `runtime.restart`: container restart policy. Expected values: `no`, `always`, `on-failure`, or `unless-stopped`.
+- `runtime.timezone`: time zone of the WordPress container (`TZ`), as an IANA name such as `America/New_York`. Default:
+  `UTC`. PHP does not read it: use `date.timezone` in `php.ini` for PHP, and the WordPress settings for the site.
+- `runtime.locale`: system locale of the WordPress container (`LANG`), such as `pt_BR.UTF-8`. Default: `en_US.UTF-8`.
+  Other locales are generated when the container starts, which also makes them available to PHP `setlocale()`.
+
+`runtime.timezone` and `runtime.locale` do not require an image rebuild: run `wpr up` to apply them.
 
 ### `wordpress`
 
@@ -270,6 +276,8 @@ runtime:
   node_version: 22 # Node version in the image
   include_sqlsrv: false # installs sqlsrv/pdo_sqlsrv when true
   restart: no # container restart policy: no, always, on-failure, or unless-stopped
+  timezone: UTC # container time zone (IANA name)
+  locale: en_US.UTF-8 # container system locale
 
 webserver:
   hostname: localhost # hostname expected in the local environment

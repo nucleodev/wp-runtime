@@ -28,7 +28,13 @@ RUN apt-get update -y \
         jq \
     && docker-php-ext-install pdo_mysql pdo_pgsql pdo_sqlite ftp \
 # Install yq for YAML file manipulation
-    && wget https://github.com/mikefarah/yq/releases/latest/download/yq_linux_amd64 -O /usr/local/bin/yq \
+    && case "$(dpkg --print-architecture)" in \
+        armel | armhf) yq_arch=arm ;; \
+        i386) yq_arch=386 ;; \
+        ppc64el) yq_arch=ppc64le ;; \
+        *) yq_arch="$(dpkg --print-architecture)" ;; \
+    esac \
+    && wget "https://github.com/mikefarah/yq/releases/latest/download/yq_linux_${yq_arch}" -O /usr/local/bin/yq \
     && chmod +x /usr/local/bin/yq \
 # Clear the apt cache
     && rm -rf /var/lib/apt/lists/*
@@ -54,24 +60,12 @@ RUN if [ "$INCLUDE_SQLSRV" = "yes" ]; then \
         && rm -rf /var/lib/apt/lists/* ; \
     fi
 
-# Habilita idiomas pt_BR e en_US
-RUN sed -ie 's/# en_US.UTF-8 UTF-8/en_US.UTF-8 UTF-8/' /etc/locale.gen \
-    && sed -ie 's/# pt_BR.UTF-8 UTF-8/pt_BR.UTF-8 UTF-8/' /etc/locale.gen \
-# Aplica o português como idioma principal
-    && locale-gen pt_BR.UTF-8 \
-    && dpkg-reconfigure locales \
-    && update-locale LANG=pt_BR.UTF-8 LANGUAGE=pt_BR.UTF-8 LC_ALL=pt_BR.UTF-8 LC_CTYPE=pt_BR.UTF-8
+# Generate the default locale. The entrypoint generates any other locale set in LANG when the container starts.
+RUN localedef -i en_US -f UTF-8 en_US.UTF-8
 
-# Habilita cedilha
-ENV GTK_IM_MODULE=cedilla \
-    QT_IM_MODULE=cedilla \
-# Aplica o português nas constantes de idioma
-    LANG=pt_BR.UTF-8 \
-    LC_ALL=pt_BR.UTF-8 \
-    LC_CTYPE=pt_BR.UTF-8 \
-    LANGUAGE=pt_BR.UTF-8 \
-# Change the server time zone
-    TZ=America/Sao_Paulo
+# Defaults of runtime.locale and runtime.timezone, which wpr passes to the container
+ENV LANG=en_US.UTF-8 \
+    TZ=UTC
 
 # Create a directory for user files used by the runtime
 RUN mkdir -p /home/wp-runtime \

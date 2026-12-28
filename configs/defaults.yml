@@ -3,6 +3,8 @@ runtime:
   node_version: 22
   include_sqlsrv: false
   restart: no
+  timezone: "UTC"
+  locale: "en_US.UTF-8"
 
 wordpress:
   debug: true

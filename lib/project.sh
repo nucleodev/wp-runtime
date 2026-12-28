@@ -96,6 +96,8 @@ load_wpr_runtime_env() {
     local node_version
     local include_sqlsrv
     local restart
+    local timezone
+    local locale
 
     requires_wpr_project
 
@@ -114,11 +116,15 @@ load_wpr_runtime_env() {
     node_version="$(read_wpr_merged_value '.runtime.node_version' "$config_file" "${_WPR_CONFIG_OVERRIDE_FILE:-}" "$defaults_file")"
     include_sqlsrv="$(read_wpr_merged_value '.runtime.include_sqlsrv' "$config_file" "${_WPR_CONFIG_OVERRIDE_FILE:-}" "$defaults_file" 'false')"
     restart="$(read_wpr_merged_value '.runtime.restart' "$config_file" "${_WPR_CONFIG_OVERRIDE_FILE:-}" "$defaults_file" 'no')"
+    timezone="$(read_wpr_merged_value '.runtime.timezone' "$config_file" "${_WPR_CONFIG_OVERRIDE_FILE:-}" "$defaults_file" 'UTC')"
+    locale="$(read_wpr_merged_value '.runtime.locale' "$config_file" "${_WPR_CONFIG_OVERRIDE_FILE:-}" "$defaults_file" 'en_US.UTF-8')"
 
     export WPR_RUNTIME__PHP_VERSION="$php_version"
     export WPR_RUNTIME__NODE_VERSION="$node_version"
     export WPR_RUNTIME__INCLUDE_SQLSRV="$include_sqlsrv"
     export WPR_RUNTIME__RESTART="$restart"
+    export WPR_RUNTIME__TIMEZONE="$timezone"
+    export WPR_RUNTIME__LOCALE="$locale"
 
     if [[ -z "${WPR_RUNTIME__IMAGE_TAG:-}" ]]; then
         WPR_RUNTIME__IMAGE_TAG="$(generate_wpr_image_tag "$php_version" "$node_version" "$include_sqlsrv")"
