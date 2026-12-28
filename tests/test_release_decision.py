@@ -72,9 +72,9 @@ esac
         self.assertNotEqual(proc.returncode, 0)
 
     def test_github_and_git_errors_fail(self):
-        for kwargs in ({'gh_fail': True}, {'tag_status': 'failure'}):
-            with self.subTest(kwargs=kwargs):
-                proc, _ = self.run_decision([], **kwargs)
+        for tag_status, gh_fail in [('missing', True), ('failure', False)]:
+            with self.subTest(tag_status=tag_status, gh_fail=gh_fail):
+                proc, _ = self.run_decision([], tag_status=tag_status, gh_fail=gh_fail)
                 self.assertNotEqual(proc.returncode, 0)
 
     def test_duplicate_release_fails(self):

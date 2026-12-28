@@ -19,7 +19,10 @@ UNITS = {'': 1, 'K': 1024, 'M': MIB, 'G': 1024 * MIB}
 
 
 def to_bytes(size):
-    number, unit = re.fullmatch(r'(\d+)([KMG]?)', size).groups()
+    match = re.fullmatch(r'(\d+)([KMG]?)', size)
+    if match is None:
+        raise ValueError(f'Invalid size: {size!r}')
+    number, unit = match.groups()
     return int(number) * UNITS[unit]
 
 
