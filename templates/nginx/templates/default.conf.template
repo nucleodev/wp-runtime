@@ -24,6 +24,7 @@ server {
     server_name ${SERVER_HOST};
 
     location / {
-        return 301 https://${SERVER_HOST}:${SERVER_PORT_SSL}$request_uri;
+        # $host keeps the requested domain, such as a multisite subdomain
+        return 301 https://$host:${SERVER_PORT_SSL}$request_uri;
     }
 }
