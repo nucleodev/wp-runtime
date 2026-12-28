@@ -54,6 +54,8 @@ ensure_wpr_local_ssl() {
     local hostname="${2:-localhost}"
     local cert_file
     local key_file
+    local -a names=()
+    local openssl_names
 
     if [[ -z "$ssl_dir" ]]; then
         echo "Uso: ensure_wpr_local_ssl <ssl_dir> [hostname]" >&2
@@ -71,17 +73,24 @@ ensure_wpr_local_ssl() {
 
     rm -f "$cert_file" "$key_file"
 
+    # The wildcard covers the subdomains of a multisite network. IP addresses have no subdomains.
+    names=("$hostname")
+    if [[ ! "$hostname" =~ ^[0-9.]+$ && "$hostname" != *:* ]]; then
+        names+=("*.$hostname")
+    fi
+
     if command -v mkcert >/dev/null 2>&1; then
-        mkcert -cert-file "$cert_file" -key-file "$key_file" "$hostname" localhost 127.0.0.1 >/dev/null 2>&1
+        mkcert -cert-file "$cert_file" -key-file "$key_file" "${names[@]}" localhost 127.0.0.1 >/dev/null 2>&1
     else
         check_dependency "openssl" "Instale o openssl na sua máquina para gerar SSL local automaticamente" "exit"
 
+        openssl_names="$(printf 'DNS:%s,' "${names[@]}")"
         openssl req -x509 -nodes -newkey rsa:2048 \
             -keyout "$key_file" \
             -out "$cert_file" \
             -days 3650 \
             -subj "/CN=$hostname" \
-            -addext "subjectAltName=DNS:$hostname,DNS:localhost,IP:127.0.0.1" >/dev/null 2>&1
+            -addext "subjectAltName=${openssl_names}DNS:localhost,IP:127.0.0.1" >/dev/null 2>&1
     fi
 
     chmod 600 "$key_file"

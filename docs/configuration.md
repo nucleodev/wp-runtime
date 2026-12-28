@@ -59,6 +59,22 @@ Defines how Nginx is exposed locally.
 - `webserver.port`: published HTTP port.
 - `webserver.port_ssl`: published HTTPS port.
 
+The local certificate covers `webserver.hostname` and its direct subdomains. An existing certificate is never replaced:
+after changing the hostname, delete `self-signed.crt` and `self-signed.key` from `.wp-runtime/ssl` and run `wpr up`.
+
+#### Multisite
+
+Subdirectory networks (`https://localhost:8443/site2/`) and subdomain networks work without extra Nginx configuration.
+WordPress does not allow a subdomain network when the main domain is exactly `localhost`, so use a name under it:
+
+```yaml
+webserver:
+  hostname: my-site.localhost # sites use site2.my-site.localhost
+```
+
+Most browsers resolve every name ending in `.localhost` to the local machine, so `/etc/hosts` does not need to be
+changed. Other domains, such as `my-site.test`, need an entry for each subdomain.
+
 ### `mariadb`
 
 Defines the local database version and how it is exposed.
