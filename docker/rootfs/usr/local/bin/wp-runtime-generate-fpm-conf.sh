@@ -139,7 +139,7 @@ pm_max_spare=$(((PM_MAX_CHILDREN + 1) / 2)) # ~50%
 [ "$pm_min_spare" -gt "$pm_max_spare" ] && pm_min_spare="$pm_max_spare"
 [ "$pm_start" -gt "$pm_max_spare" ] && pm_start="$pm_max_spare"
 
-# Emite o pool
+# Write the pool file
 mkdir -p "$(dirname "$PHP_FPM_POOL_CONF")"
 cat >"$PHP_FPM_POOL_CONF" <<EOF
 [${PHP_FPM_POOL_NAME}]

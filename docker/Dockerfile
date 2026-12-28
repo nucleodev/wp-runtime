@@ -95,7 +95,7 @@ ENV HOME=/home/wp-runtime \
 
 ARG NODE_VERSION
 
-# NodeJS e NPM
+# Node.js and npm
 RUN apt-get update -y \
     && curl -sL https://deb.nodesource.com/setup_${NODE_VERSION:?}.x | bash - \
     && apt-get -y install nodejs \
