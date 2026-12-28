@@ -36,17 +36,17 @@ check_dependency "usage" "mise use -g usage@latest" "exit"
 check_dependency "jq" "mise use -g jq@latest" "exit"
 check_dependency "yq" "mise use -g yq@latest" "exit"
 if ! yq --version 2>&1 | grep -qi 'mikefarah/yq'; then
-    echo "Dependência yq inválida detectada." >&2
-    echo "Esperado: mikefarah/yq" >&2
-    echo "Repositório oficial: https://github.com/mikefarah/yq/" >&2
-    echo "Instale com: mise use yq@latest" >&2
+    echo "Unsupported yq implementation detected." >&2
+    echo "Expected: mikefarah/yq" >&2
+    echo "Official repository: https://github.com/mikefarah/yq/" >&2
+    echo "Install with: mise use yq@latest" >&2
     exit 127
 fi
 
 if version_compare "$(run_docker_compose version --short | sed 's/^v//')" "<" "2.30.2"; then
-    echo "Versão do Docker Compose incompatível detectada." >&2
-    echo "Versão mínima requerida: 2.30.2" >&2
-    echo "Instale a versão mais recente do Docker Compose seguindo as instruções oficiais: https://docs.docker.com/compose/install/" >&2
+    echo "Unsupported Docker Compose version detected." >&2
+    echo "Minimum required version: 2.30.2" >&2
+    echo "Install the latest Docker Compose version by following the official instructions: https://docs.docker.com/compose/install/" >&2
     exit 127
 fi
 
@@ -82,8 +82,8 @@ get_wpr_project_root() {
     done
 
     if is_true "$required"; then
-        echo "Não foi possível encontrar um arquivo de configuração neste diretório ou em qualquer diretório pai. Você está no diretório correto?" >&2
-        echo "Nomes de arquivos suportados: wp-runtime.yml, wp-runtime.yaml" >&2
+        echo "No configuration file found in this directory or any parent directory. Are you in the correct directory?" >&2
+        echo "Supported file names: wp-runtime.yml, wp-runtime.yaml" >&2
         return 1
     fi
 }
@@ -116,14 +116,14 @@ fi
 # Resolve the command to run, accounting for aliases and nested commands.
 input_command="${1:-}"
 if ! command="$(resolve_command "$input_command")"; then
-    echo "Comando desconhecido: $input_command" >&2
+    echo "Unknown command: $input_command" >&2
     exit 2
 fi
 
 # Convert the command name to the corresponding script path. For example, "project:build" becomes "project/build.sh".
 command_script="$_WPR_DIR/commands/${command//:/\/}.sh"
 if [[ ! -f "$command_script" ]]; then
-    echo "Comando desconhecido: $command" >&2
+    echo "Unknown command: $command" >&2
     exit 2
 fi
 

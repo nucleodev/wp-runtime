@@ -20,7 +20,7 @@ run_docker_compose() {
         return
     fi
 
-    echo "Docker Compose não encontrado." >&2
+    echo "Docker Compose not found." >&2
     return 127
 }
 export -f run_docker_compose
@@ -32,7 +32,7 @@ check_docker_image() {
     local docker_image="${1:-}"
 
     if [[ -z "$docker_image" ]]; then
-        echo "Informe o nome da imagem do Docker." >&2
+        echo "Provide the Docker image name." >&2
         return 2
     fi
 
@@ -49,19 +49,19 @@ get_docker_image_builder_version() {
     local docker_image="${1:-}"
 
     if [[ -z "$docker_image" ]]; then
-        echo "Informe o nome da imagem do Docker." >&2
+        echo "Provide the Docker image name." >&2
         return 2
     fi
 
     local builder_version
     if ! builder_version="$(docker image inspect "$docker_image" --format '{{ index .Config.Labels "org.opencontainers.image.version" }}')"; then
-        echo "Imagem \"$docker_image\" não encontrada." >&2
+        echo "Image \"$docker_image\" not found." >&2
         return 1
     fi
 
     builder_version="$(trim "$builder_version")"
     if [[ -z "$builder_version" ]]; then
-        echo "Versão do builder não identificada." >&2
+        echo "Unable to identify the builder version." >&2
         return 3
     fi
 

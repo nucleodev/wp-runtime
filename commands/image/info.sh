@@ -13,8 +13,8 @@ IMAGE_TAG="${usage_tag_name:-${WPR_RUNTIME__IMAGE_TAG:-}}"
 # If no tag was explicitly provided, generate one from the PHP and Node versions and whether SQLSRV is included.
 if [[ -z "$IMAGE_TAG" ]]; then
     # Required flags when the tag is not provided explicitly
-    PHP_VERSION="${usage_php:-${WPR_RUNTIME__PHP_VERSION:?--php é obrigatório}}"
-    NODE_VERSION="${usage_node:-${WPR_RUNTIME__NODE_VERSION:?--node é obrigatório}}"
+    PHP_VERSION="${usage_php:-${WPR_RUNTIME__PHP_VERSION:?--php is required}}"
+    NODE_VERSION="${usage_node:-${WPR_RUNTIME__NODE_VERSION:?--node is required}}"
 
     if is_true "${usage_include_sqlsrv:-}" >/dev/null 2>&1; then
         INCLUDE_SQLSRV="yes"
@@ -28,7 +28,7 @@ fi
 image_ref="$_WPR_IMAGE_NAME:$IMAGE_TAG"
 
 if ! check_docker_image "$image_ref"; then
-    echo "Imagem não encontrada: $image_ref" >&2
+    echo "Image not found: $image_ref" >&2
     exit 1
 fi
 
@@ -58,13 +58,13 @@ add_command_for_field "node" "Node Version" "node -v | sed -E 's/^v//'"
 add_command_for_field "sqlsrv" "SQLSRV Extension" "php -r 'echo extension_loaded(\"sqlsrv\") ? \"installed\" : \"not installed\";'"
 
 if ! image_info="$(docker run --rm --entrypoint bash "$image_ref" -lc "$command")"; then
-    echo "Não foi possível executar a inspeção da imagem: $image_ref" >&2
+    echo "Unable to inspect the image: $image_ref" >&2
     exit 3
 fi
 
 image_info="$(trim "$image_info")"
 if [[ -z "${image_info//[[:space:]]/}" ]]; then
-    echo "A inspeção da imagem não retornou nenhuma informação: $image_ref" >&2
+    echo "The image inspection returned no information: $image_ref" >&2
     exit 3
 fi
 

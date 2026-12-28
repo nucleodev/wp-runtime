@@ -57,7 +57,7 @@ run_dev_runner() {
     if [[ "$(id -u)" == "0" ]]; then
         bash /usr/local/bin/wp-runtime-generate-fpm-conf.sh
     else
-        echo "Aviso: A configuração do php-fpm não foi atualizada porque o usuário atual não possuí permissões."
+        echo "Warning: the php-fpm configuration was not updated because the current user lacks permission."
     fi
 
     # The development runner must run as root because php-fpm must start as root.
@@ -93,17 +93,17 @@ fi
 
 # GROUP_ID is required when USER_ID is set.
 if [[ -z "${GROUP_ID:-}" ]]; then
-    echo "GROUP_ID deve ser definido quando USER_ID for definido" >&2
+    echo "GROUP_ID must be set when USER_ID is set" >&2
     exit 1
 fi
 
 if [[ ! "$USER_ID" =~ ^[0-9]+$ || ! "$GROUP_ID" =~ ^[0-9]+$ ]]; then
-    echo "USER_ID e GROUP_ID devem ser numéricos quando definidos" >&2
+    echo "USER_ID and GROUP_ID must be numeric when set" >&2
     exit 1
 fi
 
 if [[ "$USER_ID" == "0" || "$GROUP_ID" == "0" ]]; then
-    echo "USER_ID e GROUP_ID não podem ser 0" >&2
+    echo "USER_ID and GROUP_ID cannot be 0" >&2
     exit 1
 fi
 

@@ -8,13 +8,13 @@ resolve_command() {
     local input_command="$1"
 
     if ! command -v jq >/dev/null 2>&1; then
-        echo "Dependência não encontrada: jq" >&2
+        echo "Dependency not found: jq" >&2
         return 1
     fi
 
     local resolved_command
 
-    # Primeiro tenta encontrar um comando com o mesmo nome informado
+    # First look for a command with the given name
     resolved_command="$(
         usage generate json -f "$_WPR_USAGE_SPEC_PATH" \
             | jq -r --arg command "$input_command" '

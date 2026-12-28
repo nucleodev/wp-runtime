@@ -53,7 +53,7 @@ prepare_package_manager() {
         return 0
     fi
 
-    echo "-- Preparando package manager em $service_workdir"
+    echo "-- Preparing the package manager in $service_workdir"
 
     (
         flock 200
@@ -74,10 +74,10 @@ run_dev_services() {
     local service_command
     local service_workdir
 
-    echo "== Iniciando serviços de desenvolvimento"
+    echo "== Starting development services"
 
     if ! jq -e 'type == "array" and all(.[]; (.workdir | type == "string") and (.command | type == "string"))' >/dev/null <<<"$services_json"; then
-        echo "WPR_SERVICES_JSON inválido" >&2
+        echo "Invalid WPR_SERVICES_JSON" >&2
         exit 1
     fi
 
@@ -90,7 +90,7 @@ run_dev_services() {
         if [[ -z "$service_command" || "$service_command" == "null" ]]; then
             continue
         elif [[ ! -d "$service_workdir" ]]; then
-            echo "Serviço ignorado: diretório inexistente em $service_workdir" >&2
+            echo "Service skipped: directory not found: $service_workdir" >&2
             continue
         fi
 
@@ -105,7 +105,7 @@ run_dev_services() {
         if [[ -z "$service_command" || "$service_command" == "null" ]]; then
             continue
         elif [[ ! -d "$service_workdir" ]]; then
-            echo "Serviço ignorado: diretório inexistente em $service_workdir" >&2
+            echo "Service skipped: directory not found: $service_workdir" >&2
             continue
         fi
 
@@ -132,7 +132,7 @@ echo "-- Node Version: $(node -v | sed 's/^v//')"
 echo
 
 if [[ ! -d /var/www/html ]]; then
-    echo "Diretório do WordPress não encontrado em /var/www/html" >&2
+    echo "WordPress directory not found: /var/www/html" >&2
     exit 1
 fi
 

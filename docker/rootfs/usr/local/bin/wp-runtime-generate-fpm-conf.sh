@@ -92,7 +92,7 @@ detect_cpus() {
 MEM_LIMIT_MB=$(detect_mem_limit_mb)
 CPUS_FLOAT=$(detect_cpus)
 
-# Teto por CPU
+# CPU-based limit
 CPU_MAX_CHILDREN=$(
     awk -v c="$CPUS_FLOAT" -v w="$WORKERS_PER_CPU" 'BEGIN{
         v=c*w;
@@ -120,7 +120,7 @@ fi
 
 if [ "$PM_MAX_CHILDREN" -lt 1 ]; then PM_MAX_CHILDREN=1; fi
 
-# Parâmetros "dynamic" proporcionais
+# Proportional "dynamic" parameters
 pm_start=$(((PM_MAX_CHILDREN + 3) / 4))     # ~25%
 pm_min_spare=$(((PM_MAX_CHILDREN + 4) / 5)) # ~20%
 pm_max_spare=$(((PM_MAX_CHILDREN + 1) / 2)) # ~50%
@@ -171,4 +171,4 @@ catch_workers_output = yes
 decorate_workers_output = no
 EOF
 
-echo "PHP FPM Conf: MEM=${MEM_LIMIT_MB}MB (usável ~${USABLE_MB}MB), CPUS≈${CPUS_FLOAT}, max_children=${PM_MAX_CHILDREN}"
+echo "PHP FPM Conf: MEM=${MEM_LIMIT_MB}MB (usable ~${USABLE_MB}MB), CPUS≈${CPUS_FLOAT}, max_children=${PM_MAX_CHILDREN}"

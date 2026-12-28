@@ -56,8 +56,8 @@ if [[ "$output_format" == "json" ]]; then
     jq --arg php_status "$php_status" '. + {php_status: $php_status}' <<<"$output_model_json"
     exit 0
 elif [[ "$output_format" != "table" ]]; then
-    echo "Formato inválido: $output_format" >&2
-    echo "Formatos suportados: table, json" >&2
+    echo "Invalid format: $output_format" >&2
+    echo "Supported formats: table, json" >&2
     exit 2
 fi
 
