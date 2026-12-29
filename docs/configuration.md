@@ -77,6 +77,8 @@ webserver:
 Most browsers resolve every name ending in `.localhost` to the local machine, so `/etc/hosts` does not need to be
 changed. Other domains, such as `my-site.test`, need an entry for each subdomain.
 
+Networks created before WordPress 3.5 that still serve uploads from `/files/` (`ms-files.php`) are not supported.
+
 ### `mariadb`
 
 Defines the local database version and how it is exposed.
