@@ -1,8 +1,10 @@
 runtime:
-  php_version: 8.3
-  node_version: 22
+  php_version: 8.5
+  node_version: 26
   include_sqlsrv: false
   restart: no
+  timezone: "UTC"
+  locale: "en_US.UTF-8"
 
 wordpress:
   debug: true

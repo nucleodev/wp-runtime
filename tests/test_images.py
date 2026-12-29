@@ -91,8 +91,8 @@ class PruneTests(unittest.TestCase):
             [image('stopped', '0.9.0'), image('running', '0.9.0')],
             [container('one', 'stopped', 'exited'), container('two', 'running', 'running')], yes=True)
         self.assertEqual(removals, [])
-        self.assertIn('one [projeto project-one]', result.stdout)
-        self.assertIn('two [projeto project-two]', result.stdout)
+        self.assertIn('one [project project-one]', result.stdout)
+        self.assertIn('two [project project-two]', result.stdout)
 
     def test_force_removes_stopped_but_never_active_containers(self):
         _, removals = self.prune(

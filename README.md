@@ -72,7 +72,7 @@ PHP, Node.js, and MariaDB for the WordPress environment run in containers and do
 
 ## Configuration and data
 
-The minimal configuration uses the defaults in `configs/defaults.yml`, including PHP 8.3, Node.js 22, HTTP port 8080, HTTPS port 8443, and MariaDB port 3306. You can override them in `wp-runtime.yml`. Use an optional `wp-runtime.override.yml` or `wp-runtime.override.yaml` for local changes you do not want to commit.
+The minimal configuration uses the defaults in `configs/defaults.yml`, including PHP 8.5, Node.js 26, HTTP port 8080, HTTPS port 8443, and MariaDB port 3306. You can override them in `wp-runtime.yml`. Use an optional `wp-runtime.override.yml` or `wp-runtime.override.yaml` for local changes you do not want to commit.
 
 By default, generated files live under `.wp-runtime/` in the project: WordPress and uploads under `wordpress/`, database files under `mariadb/`, certificates under `ssl/`, and package-manager caches under `home/`. `wpr down` stops the services but does not delete those directories. Add `.wp-runtime/` to your project's `.gitignore` if generated data should not be tracked.
 

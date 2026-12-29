@@ -34,7 +34,7 @@ jobs:
           # Prevent install from changing mise.lock
           MISE_LOCKED: '1'
         with:
-          install: true # Executar `mise install`
+          install: true # Run `mise install`
           cache: true # Use the GitHub cache
           cache_key_prefix: 'mise-v0' # Prefix for "cache_key" to force a cache refresh if needed
           working_directory: .

@@ -52,8 +52,8 @@ version_compare() {
     local comparison
 
     if [[ -z "$left_version" || -z "$operator" || -z "$right_version" ]]; then
-        echo "Uso: version_compare <versão> '<operador>' <versão>" >&2
-        echo "Operadores aceitos: >, <, >=, <=, ==, !=" >&2
+        echo "Usage: version_compare <version> '<operator>' <version>" >&2
+        echo "Supported operators: >, <, >=, <=, ==, !=" >&2
         return 2
     fi
 
@@ -94,8 +94,8 @@ version_compare() {
             [[ "$comparison" -ne 0 ]]
             ;;
         *)
-            echo "Operador inválido: $operator" >&2
-            echo "Operadores aceitos: >, <, >=, <=, ==, !=" >&2
+            echo "Invalid operator: $operator" >&2
+            echo "Supported operators: >, <, >=, <=, ==, !=" >&2
             return 2
             ;;
     esac
@@ -114,9 +114,9 @@ check_dependency() {
         return 0
     fi
 
-    echo "Erro: Dependência \"$dependency_name\" não encontrada." >&2
+    echo "Error: dependency \"$dependency_name\" not found." >&2
     if [[ -n "$install_hint" ]]; then
-        echo "Instale com: $install_hint" >&2
+        echo "Install with: $install_hint" >&2
     fi
 
     if is_true "$exit_on_missing" || [[ "$exit_on_missing" == "exit" ]]; then
@@ -130,14 +130,14 @@ export -f check_dependency
 ###
 ## Convert an internal YAML path into a variable name.
 ##
-## Comportamento:
+## Behavior:
 ## - Use "_" to separate words within a key.
 ## - Use "__" to separate YAML levels.
 ##
-## Exemplos:
-##   ".image_tag" com prefixo "WPR_" resulta em "WPR_IMAGE__TAG".
-##   ".image.tag" com prefixo "WPR_" resulta em "WPR_IMAGE__TAG".
-##   ".image.php_version" com prefixo "WPR_" resulta em "WPR_IMAGE__PHP_VERSION".
+## Examples:
+##   ".image_tag" with the prefix "WPR_" becomes "WPR_IMAGE__TAG".
+##   ".image.tag" with the prefix "WPR_" becomes "WPR_IMAGE__TAG".
+##   ".image.php_version" with the prefix "WPR_" becomes "WPR_IMAGE__PHP_VERSION".
 ###
 yaml_path_to_env_name() {
     local yaml_path="${1:-}"

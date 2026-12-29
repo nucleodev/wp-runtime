@@ -43,7 +43,7 @@ resolve_wpr_path() {
     local target_path="${2:-}"
 
     if [[ -z "$base_dir" || -z "$target_path" ]]; then
-        echo "Uso: resolve_wpr_path <base_dir> <target_path>" >&2
+        echo "Usage: resolve_wpr_path <base_dir> <target_path>" >&2
         return 2
     elif [[ "$target_path" == /* ]]; then
         realpath -m "$target_path"
@@ -59,7 +59,7 @@ prepare_wpr_host_paths() {
     local project_path
 
     if [[ -z "$manifest_path" || ! -f "$manifest_path" ]]; then
-        echo "Manifesto do wp-runtime não encontrado: $manifest_path" >&2
+        echo "wp-runtime manifest not found: $manifest_path" >&2
         return 2
     fi
 
@@ -94,7 +94,7 @@ build_wpr_services_payload_json() {
     local manifest_path="${1:-}"
 
     if [[ -z "$manifest_path" || ! -f "$manifest_path" ]]; then
-        echo "Manifesto do wp-runtime não encontrado: $manifest_path" >&2
+        echo "wp-runtime manifest not found: $manifest_path" >&2
         return 2
     fi
 
@@ -113,7 +113,7 @@ build_wpr_model_file() {
     local output_file="${1:-}"
 
     if [[ -z "$output_file" ]]; then
-        echo "Uso: build_wpr_model_file <arquivo_saida>" >&2
+        echo "Usage: build_wpr_model_file <output_file>" >&2
         return 2
     fi
 
@@ -134,7 +134,7 @@ read_wpr_value() {
     local value="__WPR_NULL__"
 
     if [[ -z "$yaml_path" || -z "$config_file" ]]; then
-        echo "Uso: read_wpr_value <caminho_yml> <arquivo_configuracao> [arquivo_defaults] [fallback]" >&2
+        echo "Usage: read_wpr_value <yaml_path> <config_file> [defaults_file] [fallback]" >&2
         return 2
     fi
 
@@ -162,7 +162,7 @@ read_wpr_json() {
     local json_value="null"
 
     if [[ -z "$yaml_path" || -z "$config_file" ]]; then
-        echo "Uso: read_wpr_json <caminho_yml> <arquivo_configuracao> [arquivo_defaults] [fallback_json]" >&2
+        echo "Usage: read_wpr_json <yaml_path> <config_file> [defaults_file] [fallback_json]" >&2
         return 2
     fi
 
@@ -191,7 +191,7 @@ read_wpr_merged_json() {
     local json_value="null"
 
     if [[ -z "$yaml_path" || -z "$config_file" ]]; then
-        echo "Uso: read_wpr_merged_json <caminho_yml> <arquivo_configuracao> [arquivo_override] [arquivo_defaults] [fallback_json]" >&2
+        echo "Usage: read_wpr_merged_json <yaml_path> <config_file> [override_file] [defaults_file] [fallback_json]" >&2
         return 2
     fi
 
@@ -222,7 +222,7 @@ read_wpr_merged_value() {
     local value="__WPR_NULL__"
 
     if [[ -z "$yaml_path" || -z "$config_file" ]]; then
-        echo "Uso: read_wpr_merged_value <caminho_yml> <arquivo_configuracao> [arquivo_override] [arquivo_defaults] [fallback]" >&2
+        echo "Usage: read_wpr_merged_value <yaml_path> <config_file> [override_file] [defaults_file] [fallback]" >&2
         return 2
     fi
 
@@ -249,7 +249,7 @@ build_wpr_effective_config_json() {
     local override_file="${2:-}"
 
     if [[ -z "$config_file" ]]; then
-        echo "Uso: build_wpr_effective_config_json <arquivo_configuracao> [arquivo_override]" >&2
+        echo "Usage: build_wpr_effective_config_json <config_file> [override_file]" >&2
         return 2
     elif [[ -f "$config_file" && -f "$override_file" ]]; then
         yq eval-all -o=json 'select(fileIndex == 0) * select(fileIndex == 1)' "$config_file" "$override_file"
@@ -294,7 +294,7 @@ get_wpr_container_path() {
             printf '/var/www/packages/%s\n' "$project_slug"
             ;;
         *)
-            echo "Tipo de projeto inválido: $project_kind" >&2
+            echo "Invalid project kind: $project_kind" >&2
             return 1
             ;;
     esac
@@ -531,13 +531,13 @@ write_wpr_manifest() {
     local php_status
 
     if [[ -z "$project_root" || -z "$config_file" || -z "$defaults_file" || -z "$output_file" ]]; then
-        echo "Uso: write_wpr_manifest <project_root> <config_file> [override_file] <defaults_file> <output_file>" >&2
+        echo "Usage: write_wpr_manifest <project_root> <config_file> [override_file] <defaults_file> <output_file>" >&2
         return 2
     elif [[ ! -f "$config_file" ]]; then
-        echo "Arquivo de configuração não encontrado: $config_file" >&2
+        echo "Configuration file not found: $config_file" >&2
         return 2
     elif [[ ! -f "$defaults_file" ]]; then
-        echo "Arquivo de defaults não encontrado: $defaults_file" >&2
+        echo "Defaults file not found: $defaults_file" >&2
         return 2
     fi
 
@@ -577,7 +577,7 @@ write_wpr_manifest() {
     project_slug="$(read_wpr_merged_value '.project.slug' "$config_file" "$override_file" "" '')"
 
     if [[ -z "$project_kind" || -z "$project_slug" ]]; then
-        echo "As chaves project.kind e project.slug são obrigatórias em $config_file" >&2
+        echo "The project.kind and project.slug keys are required in $config_file" >&2
         return 1
     fi
 

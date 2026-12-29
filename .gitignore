@@ -65,7 +65,7 @@ yarn-error.*
 # Uncomment to use "Zero-installs" mode
 #!.yarn/cache
 
-# Comentar ao usar o modo "Zero-installs"
+# Comment out when using "Zero-installs" mode
 .pnp.*
 
 ### Python
@@ -74,7 +74,7 @@ venv/
 __pycache__/
 
 ### Mise
-# Overrides locais
+# Local overrides
 mise.local.toml
 mise.*.local.toml
 mise.local.lock
@@ -89,7 +89,7 @@ mise.*.local.lock
 ## Ignore all files in the .idea directory ...
 /.idea/*
 
-## Exceto ...
+## Except ...
 # Main module and directory information
 !/.idea/modules.xml
 !/.idea/*.iml
@@ -99,7 +99,7 @@ mise.*.local.lock
 !/.idea/runConfigurations/
 !/.idea/php-docker-settings.xml
 
-# Escopos
+# Scopes
 !/.idea/scopes/
 
 # Code formatting

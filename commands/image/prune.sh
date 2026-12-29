@@ -23,7 +23,7 @@ trap 'rm -f "$images_file" "$containers_file"' EXIT
 # Docker failure stops the command instead of looking like an empty selection.
 image_ids="$(docker image ls --all --quiet --no-trunc --filter "label=org.opencontainers.image.title=WP Runtime")"
 if [[ -z "$image_ids" ]]; then
-    echo "Nenhuma imagem do WP Runtime encontrada."
+    echo "No WP Runtime images found."
     exit 0
 fi
 mapfile -t image_ids < <(sort -u <<<"$image_ids")
@@ -52,11 +52,11 @@ print_images() {
             (.size | gigabytes),
             "v" + (if .version == "" then "?" else .version end)
                 + (if .environment == "development" then " (dev)" else "" end),
-            (if .tags == [] then "<sem tag>" else (.tags | join(", ")) end)
+            (if .tags == [] then "<untagged>" else (.tags | join(", ")) end)
         ] | join("  "))
         + (if .containers == [] then "" else
             "\n      containers: " + (.containers
-                | map(.name + (if .project == "" then "" else " [projeto " + .project + "]" end))
+                | map(.name + (if .project == "" then "" else " [project " + .project + "]" end))
                 | join(", "))
         end)
     ' <<<"$plan"
@@ -67,47 +67,47 @@ count_images() {
 }
 
 if (($(count_images running) > 0)); then
-    echo "Mantidas, em uso por containers ativos (execute \"wpr down\" no projeto para liberá-las):"
+    echo "Kept, in use by active containers (run \"wpr down\" in the project to release them):"
     print_images running
     echo
 fi
 
 if (($(count_images stopped) > 0)); then
-    echo "Mantidas, em uso por containers parados (use --force para remover também esses containers):"
+    echo "Kept, in use by stopped containers (use --force to also remove those containers):"
     print_images stopped
     echo
 fi
 
 total_images="$(count_images remove)"
 if ((total_images == 0)); then
-    echo "Nenhuma imagem a remover."
+    echo "No images to remove."
     exit 0
 fi
 
-echo "Imagens a remover:"
+echo "Images to remove:"
 print_images remove
 # Images share layers, so the sum of their sizes is only an upper bound
 jq -r '
     map(select(.action == "remove"))
-    | "Total: \(length) imagem(ns), até \(map(.size) | add / 10000000 | round / 100) GB"
-        + " (camadas compartilhadas são contadas mais de uma vez)"
+    | "Total: \(length) image(s), up to \(map(.size) | add / 10000000 | round / 100) GB"
+        + " (shared layers are counted more than once)"
 ' <<<"$plan"
 
 total_containers="$(jq '[.[] | select(.action == "remove") | .containers[]] | length' <<<"$plan")"
 if ((total_containers > 0)); then
-    echo "Também será(ão) removido(s) ${total_containers} container(s) parado(s)."
+    echo "${total_containers} stopped container(s) will also be removed."
 fi
 
 if is_true "${usage_dry_run:-}"; then
-    echo "Simulação: nada foi removido."
+    echo "Dry run: nothing was removed."
     exit 0
 fi
 
 if ! is_true "${usage_yes:-}"; then
     confirm=""
-    read -r -p "Continuar? [y/N] " confirm || true
+    read -r -p "Continue? [y/N] " confirm || true
     if [[ "${confirm,,}" != "y" ]]; then
-        echo "Cancelado"
+        echo "Cancelled"
         exit 0
     fi
 fi
@@ -132,8 +132,8 @@ while IFS= read -r image; do
     fi
 done < <(jq -c '.[] | select(.action == "remove")' <<<"$plan")
 
-echo "${removed} de ${total_images} imagem(ns) removida(s)."
+echo "${removed} of ${total_images} image(s) removed."
 if ((failed)); then
-    echo "Algumas imagens não puderam ser removidas." >&2
+    echo "Some images could not be removed." >&2
     exit 1
 fi

@@ -16,7 +16,7 @@ RUN apt-get update -y \
         zip \
         unzip \
         rsync \
-        vim \
+        vim-tiny \
         socat \
         less \
         dnsutils \
@@ -27,8 +27,16 @@ RUN apt-get update -y \
         locales \
         jq \
     && docker-php-ext-install pdo_mysql pdo_pgsql pdo_sqlite ftp \
+# vim-tiny only provides the vi command
+    && ln -s vim.tiny /usr/bin/vim \
 # Install yq for YAML file manipulation
-    && wget https://github.com/mikefarah/yq/releases/latest/download/yq_linux_amd64 -O /usr/local/bin/yq \
+    && case "$(dpkg --print-architecture)" in \
+        armel | armhf) yq_arch=arm ;; \
+        i386) yq_arch=386 ;; \
+        ppc64el) yq_arch=ppc64le ;; \
+        *) yq_arch="$(dpkg --print-architecture)" ;; \
+    esac \
+    && wget "https://github.com/mikefarah/yq/releases/latest/download/yq_linux_${yq_arch}" -O /usr/local/bin/yq \
     && chmod +x /usr/local/bin/yq \
 # Clear the apt cache
     && rm -rf /var/lib/apt/lists/*
@@ -54,24 +62,18 @@ RUN if [ "$INCLUDE_SQLSRV" = "yes" ]; then \
         && rm -rf /var/lib/apt/lists/* ; \
     fi
 
-# Habilita idiomas pt_BR e en_US
-RUN sed -ie 's/# en_US.UTF-8 UTF-8/en_US.UTF-8 UTF-8/' /etc/locale.gen \
-    && sed -ie 's/# pt_BR.UTF-8 UTF-8/pt_BR.UTF-8 UTF-8/' /etc/locale.gen \
-# Aplica o português como idioma principal
-    && locale-gen pt_BR.UTF-8 \
-    && dpkg-reconfigure locales \
-    && update-locale LANG=pt_BR.UTF-8 LANGUAGE=pt_BR.UTF-8 LC_ALL=pt_BR.UTF-8 LC_CTYPE=pt_BR.UTF-8
+# Generate the default locale and other common ones. The entrypoint generates any other locale set in LANG whenever a
+# container starts, which delays every command.
+RUN for locale in \
+        de_DE en_GB en_US es_ES fr_FR it_IT ja_JP ko_KR \
+        nl_NL pl_PL pt_BR pt_PT ru_RU tr_TR zh_CN zh_TW; \
+    do \
+        localedef -i "$locale" -f UTF-8 "$locale.UTF-8" || exit 1; \
+    done
 
-# Habilita cedilha
-ENV GTK_IM_MODULE=cedilla \
-    QT_IM_MODULE=cedilla \
-# Aplica o português nas constantes de idioma
-    LANG=pt_BR.UTF-8 \
-    LC_ALL=pt_BR.UTF-8 \
-    LC_CTYPE=pt_BR.UTF-8 \
-    LANGUAGE=pt_BR.UTF-8 \
-# Change the server time zone
-    TZ=America/Sao_Paulo
+# Defaults of runtime.locale and runtime.timezone, which wpr passes to the container
+ENV LANG=en_US.UTF-8 \
+    TZ=UTC
 
 # Create a directory for user files used by the runtime
 RUN mkdir -p /home/wp-runtime \
@@ -101,19 +103,27 @@ ENV HOME=/home/wp-runtime \
 
 ARG NODE_VERSION
 
-# NodeJS e NPM
+# Node.js, NPM and Yarn
 RUN apt-get update -y \
-    && curl -sL https://deb.nodesource.com/setup_${NODE_VERSION:?}.x | bash - \
+    && curl -fsSL -o /tmp/setup-node.sh "https://deb.nodesource.com/setup_${NODE_VERSION:?}.x" \
+    && bash /tmp/setup-node.sh \
+    && rm /tmp/setup-node.sh \
     && apt-get -y install nodejs \
+# Debian also has a nodejs package, so check that the requested version was installed
+    && case "$NODE_VERSION" in \
+        *[!0-9]*) ;; \
+        *) node -v | grep "^v$NODE_VERSION\." || { echo "Node.js $NODE_VERSION was not installed" >&2; exit 1; } ;; \
+    esac \
 # Some Node.js versions do not install npm
     && if [ -z "$(command -v npm)" ]; then \
         apt-get -y install npm; \
     fi \
 # Avoid "gyp ERR" during installations
     && npm install -g node-gyp \
-# Yarn Modern via Corepack
+# Yarn Modern via Corepack, which Node.js 25+ does not include. It is installed in /usr/local because the login shells of
+# the development services reset PATH, leaving out the global npm directory of the user.
     && if [ -z "$(command -v corepack)" ]; then \
-        npm install -g corepack; \
+        npm install -g --prefix /usr/local corepack; \
     fi \
     && corepack enable \
     && corepack prepare yarn@stable --activate \
@@ -127,6 +137,8 @@ RUN apt-get update -y \
     && rm -f /home/wp-runtime/.npmrc \
              /home/wp-runtime/.yarnrc \
              /home/wp-runtime/.yarnrc.yml \
+# Remove the npm and compile caches and the Node.js headers. node-gyp downloads its own headers for the active version.
+    && rm -rf /home/wp-runtime/.npm/* /tmp/node-compile-cache /usr/include/node \
 # Ensure the user directory is owned by www-data to avoid permission issues
     && chown www-data:www-data -R /home/wp-runtime \
 ## Ensure the global npm directory is owned by www-data to avoid permission issues

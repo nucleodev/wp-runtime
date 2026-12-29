@@ -32,6 +32,14 @@ Defines the base image and the settings required for the environment.
 - `runtime.node_version`: Node version used by the image.
 - `runtime.include_sqlsrv`: whether to install the `sqlsrv` and `pdo_sqlsrv` drivers in the image.
 - `runtime.restart`: container restart policy. Expected values: `no`, `always`, `on-failure`, or `unless-stopped`.
+- `runtime.timezone`: time zone of the WordPress container (`TZ`), as an IANA name such as `America/New_York`. Default:
+  `UTC`. PHP does not read it: use `date.timezone` in `php.ini` for PHP, and the WordPress settings for the site.
+- `runtime.locale`: system locale of the WordPress container (`LANG`), such as `pt_BR.UTF-8`. Default: `en_US.UTF-8`.
+  The image includes `de_DE`, `en_GB`, `en_US`, `es_ES`, `fr_FR`, `it_IT`, `ja_JP`, `ko_KR`, `nl_NL`, `pl_PL`, `pt_BR`,
+  `pt_PT`, `ru_RU`, `tr_TR`, `zh_CN`, and `zh_TW`, all in UTF-8. Any other locale is generated whenever a container
+  starts, which adds about a second to each command. Every available locale also works with PHP `setlocale()`.
+
+`runtime.timezone` and `runtime.locale` do not require an image rebuild: run `wpr up` to apply them.
 
 ### `wordpress`
 
@@ -52,6 +60,24 @@ Defines how Nginx is exposed locally.
 - `webserver.hostname`: hostname expected by the local environment.
 - `webserver.port`: published HTTP port.
 - `webserver.port_ssl`: published HTTPS port.
+
+The local certificate covers `webserver.hostname` and its direct subdomains. An existing certificate is never replaced:
+after changing the hostname, delete `self-signed.crt` and `self-signed.key` from `.wp-runtime/ssl` and run `wpr up`.
+
+#### Multisite
+
+Subdirectory networks (`https://localhost:8443/site2/`) and subdomain networks work without extra Nginx configuration.
+WordPress does not allow a subdomain network when the main domain is exactly `localhost`, so use a name under it:
+
+```yaml
+webserver:
+  hostname: my-site.localhost # sites use site2.my-site.localhost
+```
+
+Most browsers resolve every name ending in `.localhost` to the local machine, so `/etc/hosts` does not need to be
+changed. Other domains, such as `my-site.test`, need an entry for each subdomain.
+
+Networks created before WordPress 3.5 that still serve uploads from `/files/` (`ms-files.php`) are not supported.
 
 ### `mariadb`
 
@@ -266,10 +292,12 @@ project:
   slug: my-theme # slug used for the logical name and container path
 
 runtime:
-  php_version: 8.3 # PHP version in the image
-  node_version: 22 # Node version in the image
+  php_version: 8.5 # PHP version in the image
+  node_version: 26 # Node version in the image
   include_sqlsrv: false # installs sqlsrv/pdo_sqlsrv when true
   restart: no # container restart policy: no, always, on-failure, or unless-stopped
+  timezone: UTC # container time zone (IANA name)
+  locale: en_US.UTF-8 # container system locale
 
 webserver:
   hostname: localhost # hostname expected in the local environment

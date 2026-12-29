@@ -120,7 +120,7 @@ export WPR_NGINX__FASTCGI_READ_TIMEOUT
 
 if ! current_builder_version="$(get_docker_image_builder_version "$_WPR_IMAGE_NAME:${WPR_RUNTIME__IMAGE_TAG:?}" 2>/dev/null)" \
     || [[ "$_WPR_VERSION" != "$current_builder_version" ]]; then
-    echo "Imagem \"$_WPR_IMAGE_NAME:$WPR_RUNTIME__IMAGE_TAG\" não encontrada ou não compatível com a versão $_WPR_VERSION do WP Runtime. Executando build..."
+    echo "Image \"$_WPR_IMAGE_NAME:$WPR_RUNTIME__IMAGE_TAG\" not found or not compatible with WP Runtime $_WPR_VERSION. Building it..."
 
     image_build_args=(
         image:build
@@ -138,7 +138,7 @@ fi
 
 if ! current_builder_version="$(get_docker_image_builder_version "$_WPR_IMAGE_NAME:${WPR_RUNTIME__IMAGE_TAG:?}" 2>/dev/null)" \
     || [[ "$_WPR_VERSION" != "$current_builder_version" ]]; then
-    echo "Falha ao construir a imagem \"$_WPR_IMAGE_NAME:$WPR_RUNTIME__IMAGE_TAG\"." >&2
+    echo "Failed to build the image \"$_WPR_IMAGE_NAME:$WPR_RUNTIME__IMAGE_TAG\"." >&2
     exit 1
 fi
 

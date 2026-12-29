@@ -10,8 +10,8 @@ IMAGE_TAG="${usage_tag_name:-${WPR_RUNTIME__IMAGE_TAG:-}}"
 
 # If no tag was explicitly provided, generate one from the PHP and Node versions and whether SQLSRV is included.
 if [[ -z "$IMAGE_TAG" ]]; then
-    PHP_VERSION="${usage_php:-${WPR_RUNTIME__PHP_VERSION:?--php é obrigatório}}"
-    NODE_VERSION="${usage_node:-${WPR_RUNTIME__NODE_VERSION:?--node é obrigatório}}"
+    PHP_VERSION="${usage_php:-${WPR_RUNTIME__PHP_VERSION:?--php is required}}"
+    NODE_VERSION="${usage_node:-${WPR_RUNTIME__NODE_VERSION:?--node is required}}"
 
     if is_true "${usage_include_sqlsrv:-}" >/dev/null 2>&1; then
         INCLUDE_SQLSRV="yes"
@@ -26,15 +26,15 @@ image_ref="$_WPR_IMAGE_NAME:$IMAGE_TAG"
 
 # Check whether the image exists
 if ! current_builder_version="$(get_docker_image_builder_version "$image_ref" 2>/dev/null)"; then
-    echo "Imagem não encontrada: $image_ref" >&2
+    echo "Image not found: $image_ref" >&2
     exit 1
 fi
 
 # Check that the image was built with the same builder version to avoid incompatibilities
 if [[ "$_WPR_VERSION" != "$current_builder_version" ]]; then
-    echo "A imagem \"$image_ref\" existe mas não é compatível com a versão $_WPR_VERSION do WP Runtime" >&2
+    echo "The image \"$image_ref\" exists but is not compatible with WP Runtime $_WPR_VERSION" >&2
     exit 1
 fi
 
-echo "Imagem encontrada: $image_ref"
+echo "Image found: $image_ref"
 exit 0

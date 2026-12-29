@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 
-#MISE description="Formatar os scripts com shfmt"
+#MISE description="Format the scripts with shfmt"
 #USAGE flag "--check" help="Check formatting without making changes" default="false"
 
 check_code="${usage_check:-false}"

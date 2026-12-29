@@ -12,6 +12,38 @@ is_wp_ensure_installed_command() {
     [[ "${1:-}" =~ ^(docker-ensure-installed.sh|docker-ensure-installed|ensure-installed)$ ]]
 }
 
+###
+## Make the locale in LANG available, generating it when the image does not include it. An unavailable locale never
+## prevents the container from starting: C.UTF-8 is used instead.
+###
+ensure_locale() {
+    local requested="${LANG:-}"
+    local definition
+    local charset="UTF-8"
+
+    # "locale" only writes to stderr when the locale is not available
+    if [[ -z "$requested" || -z "$(LC_ALL="$requested" locale 2>&1 >/dev/null)" ]]; then
+        return 0
+    fi
+
+    # Split "ca_ES.UTF-8@valencia" into the definition "ca_ES@valencia" and the charset "UTF-8"
+    definition="${requested%%[.@]*}"
+    [[ "$requested" == *@* ]] && definition+="@${requested#*@}"
+    if [[ "$requested" == *.* ]]; then
+        charset="${requested#*.}"
+        charset="${charset%%@*}"
+    fi
+
+    # Only root can write to the system locale directory
+    if [[ "$(id -u)" == "0" ]] \
+        && LC_ALL=C.UTF-8 localedef -i "$definition" -f "$charset" "$requested" >/dev/null 2>&1; then
+        return 0
+    fi
+
+    echo "Warning: the locale \"$requested\" is not available; using C.UTF-8." >&2
+    export LANG="C.UTF-8"
+}
+
 run_wordpress_entrypoint() {
     if [[ "$(id -u)" == "0" ]]; then
         exec gosu www-data /usr/local/bin/docker-entrypoint.sh "$@"
@@ -25,7 +57,7 @@ run_dev_runner() {
     if [[ "$(id -u)" == "0" ]]; then
         bash /usr/local/bin/wp-runtime-generate-fpm-conf.sh
     else
-        echo "Aviso: A configuração do php-fpm não foi atualizada porque o usuário atual não possuí permissões."
+        echo "Warning: the php-fpm configuration was not updated because the current user lacks permission."
     fi
 
     # The development runner must run as root because php-fpm must start as root.
@@ -44,6 +76,8 @@ run_ensure_installed_command() {
     )
 }
 
+ensure_locale
+
 # Call the original WordPress entrypoint without changing users if:
 # - The container is running as a non-root user (without permission to change UID/GID or use gosu).
 # - USER_ID was not provided.
@@ -59,17 +93,17 @@ fi
 
 # GROUP_ID is required when USER_ID is set.
 if [[ -z "${GROUP_ID:-}" ]]; then
-    echo "GROUP_ID deve ser definido quando USER_ID for definido" >&2
+    echo "GROUP_ID must be set when USER_ID is set" >&2
     exit 1
 fi
 
 if [[ ! "$USER_ID" =~ ^[0-9]+$ || ! "$GROUP_ID" =~ ^[0-9]+$ ]]; then
-    echo "USER_ID e GROUP_ID devem ser numéricos quando definidos" >&2
+    echo "USER_ID and GROUP_ID must be numeric when set" >&2
     exit 1
 fi
 
 if [[ "$USER_ID" == "0" || "$GROUP_ID" == "0" ]]; then
-    echo "USER_ID e GROUP_ID não podem ser 0" >&2
+    echo "USER_ID and GROUP_ID cannot be 0" >&2
     exit 1
 fi
 

@@ -10,42 +10,42 @@ environment:
 
 interaction:
   wordpress:
-    description: Executa um comando no contêiner do wordpress
+    description: Run a command in the WordPress container
     service: wordpress
     default_args: bash
     compose:
       run_options: [rm, no-deps]
 
   php:
-    description: Executa um comando com o php do wordpress
+    description: Run PHP in the WordPress container
     service: wordpress
     command: php
     compose:
       run_options: [rm, no-deps]
 
   composer:
-    description: Executa um comando com o composer do wordpress
+    description: Run Composer in the WordPress container
     service: wordpress
     command: composer
     compose:
       run_options: [rm, no-deps]
 
   wp:
-    description: Executa um comando com o wp-cli do wordpress
+    description: Run WP-CLI in the WordPress container
     service: wordpress
     command: wp
     compose:
       run_options: [rm, no-deps]
 
   node:
-    description: Executa um comando com o node do wordpress
+    description: Run Node.js in the WordPress container
     service: wordpress
     command: node
     compose:
       run_options: [rm, no-deps]
 
   yarn:
-    description: Executa um comando com o yarn do wordpress
+    description: Run Yarn in the WordPress container
     service: wordpress
     command: yarn
     compose:
