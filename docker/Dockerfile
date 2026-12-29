@@ -95,19 +95,27 @@ ENV HOME=/home/wp-runtime \
 
 ARG NODE_VERSION
 
-# Node.js and npm
+# Node.js, NPM and Yarn
 RUN apt-get update -y \
-    && curl -sL https://deb.nodesource.com/setup_${NODE_VERSION:?}.x | bash - \
+    && curl -fsSL -o /tmp/setup-node.sh "https://deb.nodesource.com/setup_${NODE_VERSION:?}.x" \
+    && bash /tmp/setup-node.sh \
+    && rm /tmp/setup-node.sh \
     && apt-get -y install nodejs \
+# Debian also has a nodejs package, so check that the requested version was installed
+    && case "$NODE_VERSION" in \
+        *[!0-9]*) ;; \
+        *) node -v | grep "^v$NODE_VERSION\." || { echo "Node.js $NODE_VERSION was not installed" >&2; exit 1; } ;; \
+    esac \
 # Some Node.js versions do not install npm
     && if [ -z "$(command -v npm)" ]; then \
         apt-get -y install npm; \
     fi \
 # Avoid "gyp ERR" during installations
     && npm install -g node-gyp \
-# Yarn Modern via Corepack
+# Yarn Modern via Corepack, which Node.js 25+ does not include. It is installed in /usr/local because the login shells of
+# the development services reset PATH, leaving out the global npm directory of the user.
     && if [ -z "$(command -v corepack)" ]; then \
-        npm install -g corepack; \
+        npm install -g --prefix /usr/local corepack; \
     fi \
     && corepack enable \
     && corepack prepare yarn@stable --activate \
