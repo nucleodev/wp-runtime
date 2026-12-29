@@ -35,7 +35,9 @@ Defines the base image and the settings required for the environment.
 - `runtime.timezone`: time zone of the WordPress container (`TZ`), as an IANA name such as `America/New_York`. Default:
   `UTC`. PHP does not read it: use `date.timezone` in `php.ini` for PHP, and the WordPress settings for the site.
 - `runtime.locale`: system locale of the WordPress container (`LANG`), such as `pt_BR.UTF-8`. Default: `en_US.UTF-8`.
-  Other locales are generated when the container starts, which also makes them available to PHP `setlocale()`.
+  The image includes `de_DE`, `en_GB`, `en_US`, `es_ES`, `fr_FR`, `it_IT`, `ja_JP`, `ko_KR`, `nl_NL`, `pl_PL`, `pt_BR`,
+  `pt_PT`, `ru_RU`, `tr_TR`, `zh_CN`, and `zh_TW`, all in UTF-8. Any other locale is generated whenever a container
+  starts, which adds about a second to each command. Every available locale also works with PHP `setlocale()`.
 
 `runtime.timezone` and `runtime.locale` do not require an image rebuild: run `wpr up` to apply them.
 

@@ -16,7 +16,7 @@ RUN apt-get update -y \
         zip \
         unzip \
         rsync \
-        vim \
+        vim-tiny \
         socat \
         less \
         dnsutils \
@@ -27,6 +27,8 @@ RUN apt-get update -y \
         locales \
         jq \
     && docker-php-ext-install pdo_mysql pdo_pgsql pdo_sqlite ftp \
+# vim-tiny only provides the vi command
+    && ln -s vim.tiny /usr/bin/vim \
 # Install yq for YAML file manipulation
     && case "$(dpkg --print-architecture)" in \
         armel | armhf) yq_arch=arm ;; \
@@ -60,8 +62,14 @@ RUN if [ "$INCLUDE_SQLSRV" = "yes" ]; then \
         && rm -rf /var/lib/apt/lists/* ; \
     fi
 
-# Generate the default locale. The entrypoint generates any other locale set in LANG when the container starts.
-RUN localedef -i en_US -f UTF-8 en_US.UTF-8
+# Generate the default locale and other common ones. The entrypoint generates any other locale set in LANG whenever a
+# container starts, which delays every command.
+RUN for locale in \
+        de_DE en_GB en_US es_ES fr_FR it_IT ja_JP ko_KR \
+        nl_NL pl_PL pt_BR pt_PT ru_RU tr_TR zh_CN zh_TW; \
+    do \
+        localedef -i "$locale" -f UTF-8 "$locale.UTF-8" || exit 1; \
+    done
 
 # Defaults of runtime.locale and runtime.timezone, which wpr passes to the container
 ENV LANG=en_US.UTF-8 \
@@ -129,6 +137,8 @@ RUN apt-get update -y \
     && rm -f /home/wp-runtime/.npmrc \
              /home/wp-runtime/.yarnrc \
              /home/wp-runtime/.yarnrc.yml \
+# Remove the npm and compile caches and the Node.js headers. node-gyp downloads its own headers for the active version.
+    && rm -rf /home/wp-runtime/.npm/* /tmp/node-compile-cache /usr/include/node \
 # Ensure the user directory is owned by www-data to avoid permission issues
     && chown www-data:www-data -R /home/wp-runtime \
 ## Ensure the global npm directory is owned by www-data to avoid permission issues
