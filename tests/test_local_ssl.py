@@ -27,8 +27,9 @@ class LocalSslTests(unittest.TestCase):
         self.assertEqual(self.certificate_names('demo.localhost'),
                          ['DNS:demo.localhost', 'DNS:*.demo.localhost', 'DNS:localhost', 'IP Address:127.0.0.1'])
 
-    def test_ip_address_has_no_wildcard(self):
-        self.assertNotIn('DNS:*.192.168.0.10', self.certificate_names('192.168.0.10'))
+    def test_ip_address_uses_an_ip_entry_without_wildcard(self):
+        self.assertEqual(self.certificate_names('192.168.0.10'),
+                         ['IP Address:192.168.0.10', 'DNS:localhost', 'IP Address:127.0.0.1'])
 
 
 if __name__ == '__main__':

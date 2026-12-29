@@ -73,10 +73,14 @@ ensure_wpr_local_ssl() {
 
     rm -f "$cert_file" "$key_file"
 
-    # The wildcard covers the subdomains of a multisite network. IP addresses have no subdomains.
+    # The wildcard covers the subdomains of a multisite network. IP addresses have no subdomains, and clients only match
+    # them against IP entries.
     names=("$hostname")
-    if [[ ! "$hostname" =~ ^[0-9.]+$ && "$hostname" != *:* ]]; then
+    if [[ "$hostname" =~ ^[0-9.]+$ || "$hostname" == *:* ]]; then
+        openssl_names="IP:$hostname"
+    else
         names+=("*.$hostname")
+        openssl_names="DNS:$hostname,DNS:*.$hostname"
     fi
 
     if command -v mkcert >/dev/null 2>&1; then
@@ -84,13 +88,12 @@ ensure_wpr_local_ssl() {
     else
         check_dependency "openssl" "your system package manager (used to generate the local SSL certificate)" "exit"
 
-        openssl_names="$(printf 'DNS:%s,' "${names[@]}")"
         openssl req -x509 -nodes -newkey rsa:2048 \
             -keyout "$key_file" \
             -out "$cert_file" \
             -days 3650 \
             -subj "/CN=$hostname" \
-            -addext "subjectAltName=${openssl_names}DNS:localhost,IP:127.0.0.1" >/dev/null 2>&1
+            -addext "subjectAltName=${openssl_names},DNS:localhost,IP:127.0.0.1" >/dev/null 2>&1
     fi
 
     chmod 600 "$key_file"
