@@ -34,6 +34,11 @@ location ~* \.(ini|log|sql|dump|bak)(\.(gz|zst))?$ {
     deny all;
 }
 
+# Runtime and Docker Compose settings
+location ~* /(wp-runtime|(docker-)?compose)(\.override)?\.ya?ml$ {
+    deny all;
+}
+
 ###
 ## Multisite configuration
 ###
